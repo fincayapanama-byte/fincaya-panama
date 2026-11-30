@@ -7,6 +7,10 @@ export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager'
 
 // ---------- App nativa (Capacitor): avisos por Firebase en vez de Web Push ----------
 const cap = () => (typeof window !== 'undefined' ? window.Capacitor : undefined)
+export const pushDebug = () => {
+  const c = cap()
+  try { return `cap:${!!c} native:${c?.isNativePlatform?.()} plat:${c?.getPlatform?.()} plugins:${Object.keys(c?.Plugins || {}).join(',') || '-'} reg:${typeof c?.registerPlugin} np:${typeof c?.nativePromise} sw:${'serviceWorker' in navigator} pm:${'PushManager' in window}` } catch (e) { return 'debug error ' + e.message }
+}
 export const isNative = () => !!cap()?.isNativePlatform?.()
 let pushPlugin = null
 // En un sitio remoto el complemento no siempre aparece en Capacitor.Plugins: se pide por nombre al puente nativo.
