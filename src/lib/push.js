@@ -5,8 +5,13 @@ export const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (nav
 export const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true
 export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 
+// ---------- App nativa (Capacitor): avisos por Firebase en vez de Web Push ----------
+const cap = () => (typeof window !== 'undefined' ? window.Capacitor : undefined)
+export const isNative = () => !!cap()?.isNativePlatform?.()
+const nativePush = () => cap()?.Plugins?.PushNotifications
+
 export function registerSW() {
-  if (!('serviceWorker' in navigator) || import.meta.env.DEV) return
+  if (isNative() || !('serviceWorker' in navigator) || import.meta.env.DEV) return
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}))
 }
 
@@ -15,10 +20,50 @@ const b64ToU8 = (b) => { const p = '='.repeat((4 - (b.length % 4)) % 4); const r
 // Preferencias de este celular: si la persona desactiva los avisos, no se los volvemos a activar sola
 const LS = { get: (k) => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch { /* sin almacenamiento */ } } }
 export const pushOptedOut = () => LS.get('fy_push_off') === '1'
+let nativeUser = null
+let nativeListening = false
+let tokenWaiters = []
+function nativeListen() {
+  const P = nativePush()
+  if (!P || nativeListening) return
+  nativeListening = true
+  P.addListener('registration', async (t) => {
+    LS.set('fy_fcm_token', t.value)
+    try { if (nativeUser) await api.saveFcmToken(nativeUser, t.value) } catch { /* se reintenta en el próximo inicio */ }
+    tokenWaiters.forEach((f) => f(true)); tokenWaiters = []
+  })
+  P.addListener('registrationError', () => { tokenWaiters.forEach((f) => f(false)); tokenWaiters = [] })
+  // Al tocar el aviso, se abre la pantalla que trae (comentarios, anuncio, panel…)
+  P.addListener('pushNotificationActionPerformed', (a) => {
+    try { const u = new URL(a?.notification?.data?.url || '', window.location.origin); if (u.origin === window.location.origin) window.location.assign(u.href) } catch { /* enlace inválido */ }
+  })
+}
+async function nativeEnable(user, onStep = () => {}) {
+  const P = nativePush()
+  if (!P) throw new Error('Esta versión de la app no admite avisos. Actualiza FincaYa desde Google Play.')
+  nativeUser = user; nativeListen()
+  onStep('Pidiendo permiso…')
+  let perm = await P.checkPermissions()
+  if (perm.receive !== 'granted' && perm.receive !== 'denied') perm = await P.requestPermissions()
+  if (perm.receive !== 'granted') throw new Error('No se concedió el permiso. Actívalo en Ajustes → Apps → FincaYa → Notificaciones.')
+  onStep('Registrando este celular…')
+  const saved = new Promise((res) => { tokenWaiters.push(res); setTimeout(() => res(false), 15000) })
+  await P.register()
+  if (!(await saved)) throw new Error('No se pudo registrar este celular. Revisa tu conexión e intenta de nuevo.')
+  LS.set('fy_push_off', null); LS.set('fy_push_user', user.id)
+}
+
 const ASK_EVERY = 7 * 864e5 // si cierra la ventana de permiso sin decidir, no insistimos antes de 7 días
 
 // Estado: 'unsupported' | 'ios-install' | 'denied' | 'on' | 'off'
 export async function pushState() {
+  if (isNative()) {
+    const P = nativePush(); if (!P) return 'unsupported'
+    const p = await P.checkPermissions().catch(() => null)
+    if (!p) return 'unsupported'
+    if (p.receive === 'denied') return 'denied'
+    return p.receive === 'granted' && !pushOptedOut() ? 'on' : 'off'
+  }
   if (isIOS() && !isStandalone()) return 'ios-install'
   if (!pushSupported()) return 'unsupported'
   if (Notification.permission === 'denied') return 'denied'
@@ -34,6 +79,7 @@ const isSamsung = () => /SamsungBrowser/i.test(navigator.userAgent)
 
 export async function enablePush(user, onStep = () => {}) {
   if (DEMO) throw new Error('En modo demo no se envían notificaciones.')
+  if (isNative()) return nativeEnable(user, onStep)
   if (await isBrave()) throw new Error('Brave bloquea las notificaciones. Abre fincayapanama.com en Google Chrome para activarlas.')
   onStep('Pidiendo permiso…')
   const perm = Notification.permission === 'granted' ? 'granted'
@@ -65,6 +111,7 @@ export async function enablePush(user, onStep = () => {}) {
 }
 
 export async function disablePush() {
+  if (isNative()) { await api.removeFcmToken(LS.get('fy_fcm_token')).catch(() => {}); LS.set('fy_push_off', '1'); return }
   const reg = await navigator.serviceWorker.getRegistration()
   const sub = await reg?.pushManager.getSubscription()
   if (sub) { await api.removePushSubscription(sub.endpoint); await sub.unsubscribe() }
@@ -77,6 +124,19 @@ export async function disablePush() {
 // - Bloqueado, desactivado por la persona, iPhone sin instalar o navegador sin soporte: no se hace nada.
 // Devuelve una función para cancelar.
 export function autoEnablePush(user) {
+  if (isNative()) {
+    const P = nativePush()
+    if (DEMO || !user || !P || pushOptedOut()) return () => {}
+    nativeUser = user; nativeListen()
+    P.checkPermissions().then((p) => {
+      if (p.receive === 'granted') return P.register() // renueva el registro del celular en cada inicio
+      if (p.receive === 'denied') return
+      if (Date.now() - Number(LS.get('fy_push_asked') || 0) < ASK_EVERY) return
+      LS.set('fy_push_asked', String(Date.now()))
+      return nativeEnable(user).catch(() => {})
+    }).catch(() => {})
+    return () => {}
+  }
   if (DEMO || !user || !pushSupported() || pushOptedOut() || (isIOS() && !isStandalone())) return () => {}
   if (Notification.permission === 'denied') return () => {}
   if (Notification.permission === 'granted') {

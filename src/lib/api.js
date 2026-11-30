@@ -131,6 +131,8 @@ export const api = {
   },
   async signOut() {
     if (DEMO) { demoUser = null; try { localStorage.removeItem(SESSION_KEY) } catch { /* */ } emit(null); return }
+    // Si es la app nativa, este celular deja de recibir los avisos de la cuenta que sale
+    try { const t = localStorage.getItem('fy_fcm_token'); if (t) await supabase.rpc('remove_fcm_token', { p_token: t }) } catch { /* sin almacenamiento o sin red */ }
     await supabase.auth.signOut()
   },
 
@@ -348,6 +350,13 @@ export const api = {
   async savePushSubscription(user, sub) {
     const j = sub.toJSON()
     ok(await supabase.from('push_subscriptions').upsert({ user_id: user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: navigator.userAgent.slice(0, 200) }, { onConflict: 'endpoint' }))
+  },
+  async saveFcmToken(user, token) {
+    if (DEMO) return
+    ok(await supabase.rpc('register_fcm_token', { p_token: token }))
+  },
+  async removeFcmToken(token) {
+    if (!DEMO && token) await supabase.rpc('remove_fcm_token', { p_token: token })
   },
   async removePushSubscription(endpoint) {
     if (!DEMO) await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint)
