@@ -1,0 +1,66 @@
+name: App Android (Capacitor)
+# Construye la app con Capacitor: una envoltura nativa que abre fincayapanama.com y permite funciones del celular.
+# El proyecto Android se genera en cada compilación; no hay que guardarlo en el repositorio.
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'Número de versión (debe ser mayor que el último subido a Google Play)'
+        required: true
+        default: '100'
+      version_name:
+        description: 'Nombre de versión visible (ej. 2.0.0)'
+        required: true
+        default: '2.0.0'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Instalar Capacitor (solo para la app, no afecta a la web)
+        run: npm install --no-save --no-package-lock @capacitor/core @capacitor/cli @capacitor/android
+      - name: Generar proyecto Android
+        run: |
+          mv android android-twa
+          npx cap add android
+      - name: Íconos de la app (los mismos de la versión actual)
+        run: |
+          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi mipmap-anydpi-v26; do
+            if [ -d "android-twa/app/src/main/res/$dir" ]; then mkdir -p android/app/src/main/res/$dir && cp -r android-twa/app/src/main/res/$dir/. android/app/src/main/res/$dir/; fi
+          done
+          R=android/app/src/main/res
+          cp $R/mipmap-anydpi-v26/ic_launcher.xml $R/mipmap-anydpi-v26/ic_launcher_round.xml 2>/dev/null || true
+          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do cp $R/$dir/ic_launcher.png $R/$dir/ic_launcher_round.png 2>/dev/null || true; done
+        continue-on-error: true
+      - name: Versión
+        working-directory: android
+        run: |
+          sed -i "s/versionCode [0-9]*/versionCode ${{ inputs.version_code }}/" app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"${{ inputs.version_name }}\"/" app/build.gradle
+          grep -n "versionCode\|versionName\|applicationId\|targetSdk" app/build.gradle variables.gradle || true
+      - name: Compilar paquete (.aab)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon bundleRelease
+      - name: Firmar con la llave de subida
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KS_B64" | base64 -d > upload.keystore
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore upload.keystore -storepass "$KS_PW" -keypass "$KS_PW" "$AAB" fincaya
+          mkdir -p salida && cp "$AAB" "salida/fincaya-capacitor-${{ inputs.version_name }}-${{ inputs.version_code }}.aab"
+          rm -f upload.keystore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fincaya-app-capacitor
+          path: salida/*.aab
