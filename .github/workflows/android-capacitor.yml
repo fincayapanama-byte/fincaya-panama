@@ -39,6 +39,40 @@ jobs:
           cp $R/mipmap-anydpi-v26/ic_launcher.xml $R/mipmap-anydpi-v26/ic_launcher_round.xml 2>/dev/null || true
           for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do cp $R/$dir/ic_launcher.png $R/$dir/ic_launcher_round.png 2>/dev/null || true; done
         continue-on-error: true
+      - name: Ajustar barras del sistema (que la barra de estado no tape el encabezado)
+        run: |
+          F=$(find android/app/src/main/java -name 'MainActivity.java' | head -1)
+          echo "Archivo: $F"
+          cat > "$F" <<'JAVA'
+          package com.fincayapanama.app;
+
+          import android.graphics.Color;
+          import android.os.Bundle;
+          import android.view.View;
+          import androidx.core.graphics.Insets;
+          import androidx.core.view.ViewCompat;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+              View root = findViewById(android.R.id.content);
+              root.setBackgroundColor(Color.parseColor("#0B5D3B"));
+              new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(false);
+              ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+                Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+                v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+                return WindowInsetsCompat.CONSUMED;
+              });
+            }
+          }
+          JAVA
       - name: Versión
         working-directory: android
         run: |
