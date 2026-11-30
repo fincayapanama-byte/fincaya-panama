@@ -718,16 +718,23 @@ select { text-overflow: ellipsis; }
   .h1 { font-size: 28px; font-weight: 700; }
   .h2 { font-size: 24px; font-weight: 600; }
   .section__head h2, .section__head--big h2 { font-size: 26px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; color: var(--green-900); display: inline-block; background: linear-gradient(transparent 62%, rgba(255, 138, 0, .38) 62%); }
-  /* Tarjetas de anuncio: todo el texto se lee completo, sin cortes */
+  /* Tarjetas de anuncio: resumen compacto y del mismo tamaño; el detalle completo está al abrir el anuncio */
   .lcard { border: 2px solid var(--green-900); border-radius: 18px; box-shadow: 3px 3px 0 var(--green-900); }
-  .lcard__body { padding: 11px 11px 13px; gap: 3px; }
-  .lcard__cat { font-size: 11px; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
-  .lcard__title { font-size: 16px; font-weight: 700; line-height: 1.25; color: var(--green-900); overflow-wrap: anywhere; }
-  .lcard__price { font-size: 22px; font-weight: 800; margin-top: 4px; }
+  .lcard__img { aspect-ratio: 4/3; }
+  .lcard__body { padding: 9px 10px 11px; gap: 1px; flex: 1; }
+  .lcard__cat { font-size: 11px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lcard__title { font-size: 15px; font-weight: 700; line-height: 1.2; color: var(--green-900); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 2.4em; margin: 1px 0 0; }
+  .lcard__price { font-size: 20px; font-weight: 800; line-height: 1.2; margin: 3px 0 0; }
   .lcard__price::first-letter { color: var(--orange-action); }
-  .lcard__price span { font-size: 13px; }
-  .lcard__meta { font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
-  .lcard__ago { display: block; margin: 0; font-size: 12.5px; line-height: 1.3; color: var(--muted); }
+  .lcard__price span { display: inline-block; white-space: nowrap; margin-left: 3px; font-size: 12px; font-weight: 500; }
+  .lcard__meta { font-size: 12.5px; line-height: 1.25; margin: 2px 0 0; }
+  .lcard__farm { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
+  .lcard__fn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lcard__farm .verified { flex: none; font-size: 0; }
+  .lcard__farm .verified::before { content: "✔"; font-size: 13px; }
+  .lcard__sep { display: none; }
+  .lcard__loc { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lcard__ago { display: block; margin: 0; font-size: 12px; line-height: 1.25; color: var(--muted); }
   .lcard .tag { font-size: 12px; font-weight: 700; }
   .tag--accent { font-size: 12px; }
   /* Texto de ayuda */
