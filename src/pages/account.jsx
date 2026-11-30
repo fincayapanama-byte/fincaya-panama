@@ -4,7 +4,7 @@ import { APP_MODE } from '../lib/appmode'
 import { api, DEMO } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useAsync } from '../lib/useAsync'
-import { PROVINCES, UNITS, money } from '../lib/config'
+import { PROVINCES, UNITS, money, unitShort } from '../lib/config'
 import { Ago, Field, Grid, Loading, Seo } from '../components/ui'
 import ImageCropper from '../components/ImageCropper'
 import { LocationPicker } from '../components/FarmMap'
@@ -236,6 +236,8 @@ export function Publish() {
   const [f, setF] = useState({ category_slug: 'lechones', title: '', breed: '', price: '', unit: 'unidad', quantity: '', description: '', images: [] })
   const [busy, setBusy] = useState(false)
   const [up, setUp] = useState(false)
+  const [step, setStep] = useState(1)
+  const [err, setErr] = useState('')
   if (loading) return <div className="wrap section"><Loading /></div>
   if (!user) return (
     <div className="wrap section narrow">
@@ -270,23 +272,68 @@ export function Publish() {
       nav('/panel?publicado=1')
     } finally { setBusy(false) }
   }
+  const photos = (
+    <>
+      <label className={`pubphoto ${up || f.images.length >= 6 ? 'is-off' : ''}`}>
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+        <strong>{up ? 'Subiendo fotos…' : 'Agregar fotos'}</strong>
+        <span>{f.images.length}/6 · Fotos reales y con buena luz venden más</span>
+        <input type="file" accept="image/*" multiple onChange={addPhotos} disabled={up || f.images.length >= 6} />
+      </label>
+      {f.images.length > 0 && (
+        <div className="thumbs">{f.images.map((src) => (
+          <button type="button" key={src.slice(-40)} style={{ backgroundImage: `url(${src})` }} title="Quitar" onClick={() => setF({ ...f, images: f.images.filter((x) => x !== src) })}>×</button>
+        ))}</div>
+      )}
+    </>
+  )
+  const catField = (
+    <Field label="Categoría">
+      <select value={f.category_slug} onChange={set('category_slug')}>
+        {roots.map((r) => <optgroup key={r.slug} label={r.name}>{(cats.data || []).filter((c) => c.parent_slug === r.slug).map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</optgroup>)}
+      </select>
+    </Field>
+  )
+  const titleField = <Field label="Título" hint="Ej. Lechones Landrace destetados"><input required maxLength={80} value={f.title} onChange={set('title')} /></Field>
+  const breedField = <Field label="Raza o variedad (opcional)"><input value={f.breed} onChange={set('breed')} placeholder="Landrace, Brahman, ñame diamante…" /></Field>
+  const qtyField = <Field label="Cantidad disponible"><input type="number" inputMode="numeric" min="0" value={f.quantity} onChange={set('quantity')} /></Field>
+  const priceField = <Field label="Precio (B/.)" hint="Déjalo vacío para 'Consultar'."><input type="number" inputMode="decimal" min="0" step="0.01" value={f.price} onChange={set('price')} /></Field>
+  const unitField = <Field label="Unidad"><select value={f.unit} onChange={set('unit')}>{UNITS.map((u) => <option key={u}>{u}</option>)}</select></Field>
+  const descField = <Field label="Descripción" hint="Edad, peso, vacunas, si haces entregas, forma de pago."><textarea rows="5" value={f.description} onChange={set('description')} /></Field>
+  const confirmBox = <label className="check"><input type="checkbox" required /> Confirmo que la información es real y acepto que se publique en las redes de la plataforma.</label>
+
+  if (APP_MODE) {
+    const TITLES = ['¿Qué quieres vender?', 'Precio y detalles', 'Descripción y envío']
+    const next = (e) => { e.preventDefault(); if (step === 1 && !f.title.trim()) { setErr('Escribe un título para continuar.'); return } setErr(''); setStep(step + 1); window.scrollTo(0, 0) }
+    return (
+      <div className="wrap section pubwiz">
+        <Seo title="Publicar producto" noindex />
+        <div className="pubwiz__top">
+          <div className="pubwiz__bar">{[1, 2, 3].map((n) => <i key={n} className={n <= step ? 'on' : ''} />)}</div>
+          <span className="pubwiz__n">Paso {step} de 3</span>
+        </div>
+        <p className="pubwiz__who">Perfil: <strong>{farm.name}</strong> · Revisamos cada anuncio antes de publicarlo.</p>
+        <h1 className="pubwiz__h">{TITLES[step - 1]}</h1>
+        <form onSubmit={step < 3 ? next : submit} className="form pubwiz__form">
+          {step === 1 && <>{photos}{titleField}{catField}</>}
+          {step === 2 && <>{priceField}{unitField}{qtyField}{breedField}</>}
+          {step === 3 && <>{descField}{confirmBox}</>}
+          {err && <p className="notice" role="alert">{err}</p>}
+          <div className="pubwiz__actions">
+            {step > 1 && <button type="button" className="btn btn--ghost" onClick={() => { setErr(''); setStep(step - 1); window.scrollTo(0, 0) }}>Atrás</button>}
+            <button className="btn btn--accent" disabled={busy || up}>{step < 3 ? 'Continuar' : busy ? 'Enviando…' : 'Enviar a revisión'}</button>
+          </div>
+        </form>
+      </div>
+    )
+  }
   return (
     <div className="wrap section narrow">
       <Seo title="Publicar producto" />
       <h1 className="h1">Publicar producto</h1>
       <p className="muted">Perfil: <strong>{farm.name}</strong> · {farm.province}. Revisamos cada anuncio antes de publicarlo (normalmente el mismo día).</p>
       <form onSubmit={submit} className="card form-card form form--2">
-        <Field label="Categoría">
-          <select value={f.category_slug} onChange={set('category_slug')}>
-            {roots.map((r) => <optgroup key={r.slug} label={r.name}>{(cats.data || []).filter((c) => c.parent_slug === r.slug).map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</optgroup>)}
-          </select>
-        </Field>
-        <Field label="Título" hint="Ej. Lechones Landrace destetados"><input required maxLength={80} value={f.title} onChange={set('title')} /></Field>
-        <Field label="Raza o variedad (opcional)"><input value={f.breed} onChange={set('breed')} placeholder="Landrace, Brahman, ñame diamante…" /></Field>
-        <Field label="Cantidad disponible"><input type="number" min="0" value={f.quantity} onChange={set('quantity')} /></Field>
-        <Field label="Precio (B/.)" hint="Déjalo vacío para 'Consultar'."><input type="number" min="0" step="0.01" value={f.price} onChange={set('price')} /></Field>
-        <Field label="Unidad"><select value={f.unit} onChange={set('unit')}>{UNITS.map((u) => <option key={u}>{u}</option>)}</select></Field>
-        <Field label="Descripción" hint="Edad, peso, vacunas, si haces entregas, forma de pago."><textarea rows="5" value={f.description} onChange={set('description')} /></Field>
+        {catField}{titleField}{breedField}{qtyField}{priceField}{unitField}{descField}
         <Field label={`Fotos (${f.images.length}/6)`} hint="Fotos reales y con buena luz venden más.">
           <input type="file" accept="image/*" multiple onChange={addPhotos} disabled={up || f.images.length >= 6} />
         </Field>
@@ -295,7 +342,7 @@ export function Publish() {
             <button type="button" key={src.slice(-40)} style={{ backgroundImage: `url(${src})` }} title="Quitar" onClick={() => setF({ ...f, images: f.images.filter((x) => x !== src) })}>×</button>
           ))}</div>
         )}
-        <label className="check"><input type="checkbox" required /> Confirmo que la información es real y acepto que se publique en las redes de la plataforma.</label>
+        {confirmBox}
         <div className="form__actions"><button className="btn btn--accent" disabled={busy || up}>{busy ? 'Enviando…' : 'Enviar a revisión'}</button></div>
       </form>
     </div>
@@ -391,7 +438,27 @@ function MyListings({ user }) {
         <div className="kpi"><span>Visitas</span><strong>{total('views')}</strong></div>
         <div className="kpi"><span>Contactos por WhatsApp</span><strong>{total('contacts')}</strong></div>
       </div>
-      {!data.length ? <p className="empty">Aún no tienes anuncios. <Link to="/publicar">Publica el primero</Link>.</p> : (
+      {APP_MODE && data.length > 0 && (
+        <div className="mycards">{data.map((l) => (
+          <div key={l.id} className="mycard">
+            <Link to={`/anuncio/${l.slug}`} className="mycard__main">
+              <span className="mycard__img" style={l.images?.[0] ? { backgroundImage: `url(${l.images[0]})` } : undefined} />
+              <span className="mycard__txt">
+                <strong>{l.title}</strong>
+                <span className="mycard__price">{money(l.price)}<small> / {unitShort(l.unit)}</small></span>
+                <span className={`status status--${l.status}`}>{STATUS[l.status]}</span>
+              </span>
+            </Link>
+            <div className="mycard__stats"><span>👁 {l.views}</span><span>💬 {l.contacts}</span><Ago iso={l.created_at} /></div>
+            {l.reject_reason && <p className="down small">Motivo: {l.reject_reason}</p>}
+            <div className="mycard__acts">
+              {l.status === 'aprobado' && <button className="btn btn--ghost btn--sm" onClick={() => api.updateMyListing(l.id, { status: 'vendido' }).then(reload)}>Marcar vendido</button>}
+              <button className="btn btn--ghost btn--sm mycard__del" onClick={() => confirm('¿Borrar este anuncio?') && api.deleteMyListing(l.id).then(reload)}>Borrar</button>
+            </div>
+          </div>
+        ))}</div>
+      )}
+      {!data.length ? <p className="empty">Aún no tienes anuncios. <Link to="/publicar">Publica el primero</Link>.</p> : APP_MODE ? null : (
         <div className="table-wrap"><table className="table mylist">
           <thead><tr><th>Anuncio</th><th>Precio</th><th>Estado</th><th>Visitas</th><th>Contactos</th><th></th></tr></thead>
           <tbody>{data.map((l) => (
