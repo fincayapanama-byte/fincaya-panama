@@ -122,7 +122,7 @@ export function TabBar() {
     explore: ['/buscar', '/c', '/fincas', '/finca', '/mapa', '/precios', '/anuncio'].some((p) => pathname === p || pathname.startsWith(`${p}/`)),
     publish: pathname === '/publicar',
     alerts: pathname === '/panel/avisos',
-    account: (pathname.startsWith('/panel') && pathname !== '/panel/avisos') || pathname === '/entrar',
+    account: (pathname.startsWith('/panel') && pathname !== '/panel/avisos') || pathname.startsWith('/admin') || pathname === '/entrar',
   }
   return (
     <nav className="tabbar" aria-label="Navegación principal">

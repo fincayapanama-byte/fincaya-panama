@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { BRAND } from '../../lib/config'
 import { composeBrandImage, composePricesImage, composeTrendImage } from '../../lib/brandImage'
 import { weeklyChanges, monthlyTrends, fechaLarga, fechaCorta } from '../../lib/priceStats'
-import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { APP_MODE } from '../../lib/appmode'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { NotifyCard } from '../../components/Notify'
@@ -11,16 +12,31 @@ import { useAsync } from '../../lib/useAsync'
 import { AD_PLACEMENTS, PROVINCES, UNITS, money } from '../../lib/config'
 import { Ago, Field, Loading, Seo } from '../../components/ui'
 
+const ADMIN_ITEMS = [
+  { to: '/admin/anuncios', label: 'Anuncios', d: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01' },
+  { to: '/admin/usuarios', label: 'Usuarios', d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8' },
+  { to: '/admin/fincas', label: 'Fincas', d: 'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6' },
+  { to: '/admin/precios', label: 'Precios', d: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
+  { to: '/admin/marca', label: 'Publicar en redes', d: 'M22 2L11 13M22 2l-7 20-4-9-9-4z' },
+  { to: '/admin/redes', label: 'Cola de anuncios', d: 'M12 8v4l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z' },
+  { to: '/admin/comentarios', label: 'Comentarios', d: 'M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.7-5.2A8.5 8.5 0 1 1 21 12z' },
+  { to: '/admin/publicidad', label: 'Publicidad', d: 'M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1zM16 8a5 5 0 0 1 0 8' },
+  { to: '/admin/reportes', label: 'Reportes', d: 'M4 22V4M4 4h13l-2 4 2 4H4' },
+]
+
 export default function Admin() {
   const { user, loading } = useAuth()
+  const { pathname } = useLocation()
   if (loading) return <div className="wrap section"><Loading /></div>
   if (!user) return <Navigate to="/entrar" replace />
   if (user.role !== 'admin') return <div className="wrap section narrow"><h1 className="h1">Sin acceso</h1><p>Esta sección es solo para administradores.</p></div>
+  const here = ADMIN_ITEMS.find((i) => pathname.startsWith(i.to))
   return (
-    <div className="wrap section">
+    <div className={`wrap section ${APP_MODE ? 'adm' : ''}`}>
       <Seo title="Administración" />
-      <div className="panel-head"><h1 className="h1">Administración</h1><button className="btn btn--ghost btn--sm" onClick={() => api.signOut()}>Salir</button></div>
-      <SectionNav label="Administración" items={[{ to: '/admin', label: 'Resumen', end: true }, { to: '/admin/anuncios', label: 'Anuncios' }, { to: '/admin/usuarios', label: 'Usuarios' }, { to: '/admin/fincas', label: 'Fincas' }, { to: '/admin/precios', label: 'Precios' }, { to: '/admin/marca', label: 'Publicar en redes' }, { to: '/admin/redes', label: 'Cola de anuncios' }, { to: '/admin/comentarios', label: 'Comentarios' }, { to: '/admin/publicidad', label: 'Publicidad' }, { to: '/admin/reportes', label: 'Reportes' }]} />
+      <div className="panel-head app-hide"><h1 className="h1">Administración</h1><button className="btn btn--ghost btn--sm" onClick={() => api.signOut()}>Salir</button></div>
+      <div className="app-hide"><SectionNav label="Administración" items={[{ to: '/admin', label: 'Resumen', end: true }, ...ADMIN_ITEMS.map(({ to, label }) => ({ to, label }))]} /></div>
+      {APP_MODE && here && <h1 className="adm__h">{here.label}</h1>}
       <Routes>
         <Route index element={<Overview />} />
         <Route path="anuncios" element={<Listings />} />
@@ -33,6 +49,20 @@ export default function Admin() {
         <Route path="publicidad" element={<Ads />} />
         <Route path="reportes" element={<Reports />} />
       </Routes>
+    </div>
+  )
+}
+
+// Menú de secciones del panel de administración (solo en la app)
+function AdminMenu() {
+  return (
+    <div className="acct__menu adm__menu">
+      {ADMIN_ITEMS.map((i) => (
+        <Link key={i.to} to={i.to} className="acct__item">
+          <span className="acct__ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={i.d} /></svg></span>
+          <span className="acct__lbl">{i.label}</span><span className="acct__go" aria-hidden="true">›</span>
+        </Link>
+      ))}
     </div>
   )
 }
@@ -81,6 +111,7 @@ function Overview() {
         <K label="Comentarios sin responder" value={`${s.unanswered} de ${s.comments}`} to="/admin/comentarios" warn={s.unanswered > 0} />
         <K label="Reportes abiertos" value={s.reports} to="/admin/reportes" warn={s.reports > 0} />
       </div>
+      {APP_MODE && <AdminMenu />}
       <p className="muted small">Contactos = clics en WhatsApp o Llamar desde un anuncio. Es la métrica que demuestra al productor que la plataforma le trae clientes.</p>
     </>
   )
@@ -487,11 +518,13 @@ function Comments() {
   const { data, reload } = useAsync(() => api.admin.comments(), [])
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
+  const [errs, setErrs] = useState([])
   const sync = async () => {
-    setBusy(true); setMsg('')
+    setBusy(true); setMsg(''); setErrs([])
     try {
       const r = await api.admin.syncComments(30)
-      setMsg(`Revisamos ${r.checked} de ${r.posts} publicaciones. ${r.added ? `Comentarios nuevos: ${r.added}.` : 'No hay comentarios nuevos.'}${r.errors?.length ? ` Con avisos: ${r.errors[0]}` : ''}`)
+      setErrs(r.errors || [])
+      setMsg(`Revisamos ${r.checked} de ${r.posts} publicaciones. ${r.added ? `Comentarios nuevos: ${r.added}.` : 'No hay comentarios nuevos.'}${r.errors?.length ? ` No se pudieron leer ${r.errors.length}.` : ''}`)
       reload()
     } catch (e) { setMsg(e.message || 'No se pudo consultar Facebook e Instagram.') } finally { setBusy(false) }
   }
@@ -502,6 +535,7 @@ function Comments() {
       <p className="muted">Los comentarios llegan solos desde Facebook e Instagram. Si falta alguno, búscalo aquí: revisa las publicaciones de los últimos 30 días.</p>
       <button className="btn btn--fill" onClick={sync} disabled={busy}>{busy ? 'Buscando…' : 'Buscar comentarios nuevos'}</button>
       {msg && <p className="notice">{msg}</p>}
+      {errs.length > 0 && <ul className="muted small">{errs.map((x, i) => <li key={i}>{x}</li>)}</ul>}
     </div>
     <div className="table-wrap"><table className="table">
       <thead><tr><th>Comentario</th><th>Anuncio</th><th>Estado</th></tr></thead>

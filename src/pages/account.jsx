@@ -378,6 +378,7 @@ function AccountMenu({ user, farm }) {
           </Link>
         ))}
       </div>
+      {user.role === 'admin' && <Link to="/admin" className="btn btn--fill acct__adm">Panel de administración</Link>}
       <button className="acct__out" onClick={() => api.signOut()}>Cerrar sesión</button>
       <h2 className="h2 acct__h">Mis anuncios</h2>
     </div>

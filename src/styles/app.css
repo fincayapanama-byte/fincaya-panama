@@ -922,3 +922,26 @@ html.app-mode .mobilebar .btn--wa { padding: 0 12px; }
 .ptr { position: fixed; top: 70px; left: 50%; z-index: 70; width: 40px; height: 40px; margin-top: -40px; border-radius: 50%; background: #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); display: grid; place-items: center; color: var(--green-900); font-size: 22px; font-weight: 700; }
 .ptr.is-busy .ptr__i { animation: spin .8s linear infinite; }
 html.app-mode { overscroll-behavior-y: contain; }
+
+/* Administración como app: secciones en lista y tablas convertidas en tarjetas */
+.acct__adm { min-height: 50px; border-radius: 999px; justify-content: center; }
+.adm { padding-top: 14px; }
+.adm__h { font-family: var(--display); font-weight: 700; font-size: 24px; color: var(--green-900); margin: 0 0 12px; }
+.adm__menu { margin: 14px 0; }
+.adm .chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 12px; padding: 0 16px 4px; scrollbar-width: none; flex-wrap: nowrap; }
+.adm .chips::-webkit-scrollbar { display: none; }
+.adm .chip { flex: none; min-height: 42px; padding: 0 16px; font-size: 14px; text-transform: capitalize; }
+.adm .table-wrap { overflow: visible; background: none; border: 0; border-radius: 0; }
+.adm .table, .adm .table tbody { display: block; width: 100%; }
+.adm .table thead { display: none; }
+.adm .table tr { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; margin-bottom: 12px; padding: 12px; background: #fff; border: 2px solid var(--green-900); border-radius: 18px; box-shadow: 3px 3px 0 var(--green-900); }
+.adm .table td { display: block; padding: 0; border: 0; min-width: 0; font-size: 14.5px; }
+.adm .table td:first-child { flex: 1 1 60%; }
+.adm .table td.actions, .adm .table td:last-child:has(button) { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+.adm .table td .btn, .adm .btn--xs { min-height: 44px; padding: 0 14px; font-size: 14px; }
+.adm .table td select { min-height: 44px; }
+.adm .mini { width: 72px; height: 56px; }
+.adm .kpis, .adm .kpis--4 { grid-template-columns: 1fr 1fr; gap: 10px; }
+.adm .kpi { padding: 12px; } .adm .kpi strong { font-size: 24px; }
+.adm .card { padding: 14px; }
+.adm input:not([type=checkbox]):not([type=file]), .adm select { min-height: 48px; font-size: 16px; }
