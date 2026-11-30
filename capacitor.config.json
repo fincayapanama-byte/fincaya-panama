@@ -1,0 +1,13 @@
+{
+  "appId": "com.fincayapanama.app",
+  "appName": "FincaYa Panamá",
+  "webDir": "capacitor/www",
+  "server": {
+    "url": "https://fincayapanama.com/?app=1",
+    "cleartext": false,
+    "allowNavigation": ["fincayapanama.com", "*.fincayapanama.com", "*.supabase.co"]
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
