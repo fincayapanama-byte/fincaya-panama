@@ -2,6 +2,8 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
 import { Header, Footer } from './components/ui'
 import { AutoPush } from './components/Notify'
+import { AppBar, TabBar } from './components/AppShell'
+import { APP_MODE } from './lib/appmode'
 import { Home, Search, ListingPage, FarmPage, Farms, FarmsMapPage, Prices, ProductPrice, Safety, About, Faq, Privacy, DeleteAccount, NotFound } from './pages/public'
 import { Login, ResetPassword, Publish, Dashboard } from './pages/account'
 import Admin from './pages/admin/Admin'
@@ -11,7 +13,7 @@ export default function App() {
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   return (
     <>
-      <Header />
+      {APP_MODE ? <AppBar /> : <Header />}
       <AutoPush />
       <main>
         <Routes>
@@ -39,6 +41,7 @@ export default function App() {
         </Routes>
       </main>
       <Footer />
+      {APP_MODE && <TabBar />}
     </>
   )
 }

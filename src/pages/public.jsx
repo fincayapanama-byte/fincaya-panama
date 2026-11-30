@@ -1,3 +1,4 @@
+import { APP_MODE } from '../lib/appmode'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
@@ -76,6 +77,36 @@ const PRICE_TABS = [
   ['destacados', 'Destacados', 'Destacados', <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />],
 ]
 
+// Parte superior del inicio dentro de la app: franjas destacadas y categorías deslizables
+function AppHomeTop({ roots }) {
+  return (
+    <section className="wrap apphome">
+      <div className="apphome__strips">
+        <Link to="/precios" className="strip strip--green">
+          <span className="strip__t">Precios del día</span>
+          <span className="strip__s">Actualizados hoy</span>
+          <span className="strip__bars" aria-hidden="true"><i style={{ height: '38%' }} /><i style={{ height: '58%' }} /><i style={{ height: '46%' }} /><i className="hi" style={{ height: '78%' }} /><i style={{ height: '64%' }} /></span>
+          <span className="strip__go">Ver precios</span>
+        </Link>
+        <Link to="/buscar" className="strip strip--gold">
+          <span className="strip__t">Destacados</span>
+          <span className="strip__s">De fincas verificadas</span>
+          <span className="strip__img" aria-hidden="true"><b>Destacado</b></span>
+          <span className="strip__go">Ver anuncios</span>
+        </Link>
+      </div>
+      <div className="appcats" role="list">
+        <Link to="/buscar" className="appcat is-on" role="listitem"><span className="appcat__ico"><IcoGlobe size={26} /></span><span className="appcat__n">Todo</span></Link>
+        {roots.map((c) => (
+          <Link key={c.slug} to={`/c/${c.slug}`} className="appcat" role="listitem">
+            <span className="appcat__ico"><CatIcon slug={c.slug} size={26} /></span><span className="appcat__n">{c.name}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 export function Home() {
   const cats = useAsync(() => api.categories(), [])
   const featured = useAsync(() => api.listings({ featured: true, limit: 8 }), [])
@@ -102,16 +133,18 @@ export function Home() {
   return (
     <>
       <Seo description="Encuentra ganado, lechones, productos agrícolas, maquinaria y productores en Panamá. Explora fincas por provincia y publica tus anuncios agropecuarios." />
-      <section className="hero">
+      <section className="hero app-hide">
         <div className="wrap">
           <p className="eyebrow">{BRAND.tagline}</p>
-          <h1 className="hero__title" data-reveal="blur-in">Compra y vende productos agropecuarios en Panamá</h1>
+          <h1 className="hero__title" data-reveal="blur-in">Compra y vende <b>productos agropecuarios</b> en Panamá</h1>
           <p className="hero__lead" data-reveal="fade-up" style={{ '--d': '120ms' }}>Animales, productos agrícolas, insumos, maquinaria, servicios y fincas de todo Panamá. Contacta directo al productor.</p>
           <HeroSearch cats={roots} />
         </div>
       </section>
 
-      <section className="wrap section">
+      {APP_MODE && <AppHomeTop roots={roots} />}
+
+      <section className="wrap section app-hide">
         <div className="section__head section__head--big" data-reveal="fade-up">
           <div><p className="kicker">Categorías</p><h2>Explora por categoría</h2></div>
           <div className="ccnav">
