@@ -25,7 +25,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Instalar Capacitor (solo para la app, no afecta a la web)
-        run: npm install --no-package-lock @capacitor/core @capacitor/cli @capacitor/android @capacitor/push-notifications
+        run: npm install --no-package-lock @capacitor/core @capacitor/cli @capacitor/android @capacitor/push-notifications @capacitor/browser @capacitor/app
       - name: Comprobar archivo de Firebase
         run: |
           GS=$(ls capacitor/google-services.json capacitor/www/google-services.json 2>/dev/null | head -1)
@@ -40,6 +40,13 @@ jobs:
           cp "$RUNNER_TEMP/google-services.json" android/app/google-services.json
           grep -q 'push-notifications' android/capacitor.settings.gradle || { echo "::error::El complemento de avisos no quedó incluido en la app"; cat android/capacitor.settings.gradle; exit 1; }
           grep -n 'push-notifications' android/capacitor.settings.gradle
+      - name: Volver a la app después de entrar con Google
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i '0,/<\/activity>/s#</activity>#    <intent-filter>\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="com.fincayapanama.app" android:host="login" />\n            </intent-filter>\n        </activity>#' $M
+          grep -n "com.fincayapanama.app\" android:host" $M || { echo "::error::No se pudo agregar el enlace de regreso"; exit 1; }
+          grep -q 'capacitor-browser\|capacitor/browser' android/capacitor.settings.gradle || { echo "::error::Falta el complemento del navegador"; exit 1; }
+          grep -q 'capacitor-app\|capacitor/app' android/capacitor.settings.gradle || { echo "::error::Falta el complemento de la app"; exit 1; }
       - name: Íconos de la app (los mismos de la versión actual)
         run: |
           for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi mipmap-anydpi-v26; do
