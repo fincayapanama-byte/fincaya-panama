@@ -90,6 +90,15 @@ jobs:
             }
           }
           JAVA
+      - name: Pantalla de bienvenida (fondo verde con el logo de la app)
+        run: |
+          S=android/app/src/main/res/values/styles.xml
+          cat $S || true
+          if grep -q 'Theme.SplashScreen' $S; then
+            sed -i '/<style name="AppTheme.NoActionBarLaunch"/a\        <item name="windowSplashScreenBackground">#0B5D3B</item>' $S
+          fi
+          grep -n "0B5D3B" $S || true
+        continue-on-error: true
       - name: Ícono y color de las notificaciones
         run: |
           R=android/app/src/main/res
