@@ -15,7 +15,7 @@ export default function App() {
     <>
       {APP_MODE ? <AppBar /> : <Header />}
       <AutoPush />
-      <main>
+      <main key={APP_MODE ? pathname : undefined} className={APP_MODE ? 'pagein' : undefined}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/buscar" element={<Search />} />

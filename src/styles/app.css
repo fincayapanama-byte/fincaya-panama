@@ -798,3 +798,58 @@ html.app-mode body { padding-bottom: 66px; }
 .appcat__n { font-size: 13px; line-height: 1.2; text-align: center; font-weight: 500; }
 .appcat.is-on .appcat__ico { background: var(--green-900); color: #fff; }
 .appcat.is-on .appcat__n { font-weight: 700; color: var(--green-900); }
+
+/* ===== Modo app: pantallas (Explorar, detalle, Mi cuenta, Publicar, transiciones) ===== */
+@keyframes pagein { from { opacity: 0; } to { opacity: 1; } }
+html.app-mode main.pagein { animation: pagein .22s ease-out; }
+@media (prefers-reduced-motion: reduce) { html.app-mode main.pagein { animation: none; } }
+html.app-mode .crumbs { display: none; }
+html.app-mode .btn, html.app-mode .chip, html.app-mode a.tabbar__plus { -webkit-tap-highlight-color: transparent; }
+html.app-mode .btn:active, html.app-mode .lcard:active { transform: scale(.97); }
+
+/* Explorar */
+html.app-mode .search-layout > aside { display: none; }
+html.app-mode .mfilters { display: flex; top: 0; margin-left: -16px; margin-right: -16px; padding: 10px 16px; background: var(--green-900); border-bottom: 0; }
+html.app-mode .mfilters select { border-radius: 999px; min-height: 42px; font-size: 14px; font-weight: 600; color: var(--green-900); background-color: #fff; border: 0; padding-left: 16px; }
+html.app-mode .search-layout .count { font-size: 14px; font-weight: 600; margin: 4px 0 10px; }
+html.app-mode .section > .h1 { font-size: 22px; margin: 14px 0 0; }
+
+/* Detalle del anuncio: foto grande, hoja redondeada y barra de contacto en lugar de la barra de pestañas */
+html.app-mode body:has(.mobilebar) { padding-bottom: 0; }
+html.app-mode body:has(.mobilebar) .tabbar { display: none; }
+html.app-mode body:has(.mobilebar) .ftr { padding-bottom: 96px; }
+html.app-mode .detail--listing .gallery__main { margin: 0 -16px; border-radius: 0; aspect-ratio: 4 / 3; }
+html.app-mode .detail--listing .gallery__thumbs { margin-top: 10px; }
+html.app-mode .detail--listing .buybox { margin-top: -26px; position: relative; border-radius: 22px 22px 16px 16px; }
+html.app-mode .buybox__title { font-size: 22px; line-height: 1.2; }
+html.app-mode .buybox__price { font-size: 30px; }
+html.app-mode .detail--listing .buybox .btn--wa, html.app-mode .detail--listing .buybox .btn--ghost { display: none; }
+html.app-mode .mobilebar { border-radius: 0; }
+html.app-mode .mobilebar .btn--wa { flex: 1; min-height: 52px; border-radius: 999px; font-size: 16px; font-weight: 600; justify-content: center; }
+html.app-mode .mobilebar__call { min-height: 52px; width: 52px; border-radius: 50%; }
+
+/* Mi cuenta */
+.acct { display: flex; flex-direction: column; gap: 14px; margin-bottom: 8px; }
+.acct__head { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: var(--green-900); color: #fff; }
+.acct__avatar { flex: none; width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: #E3EEDC; color: var(--green-900); font: 800 22px var(--display); display: grid; place-items: center; border: 2px solid #fff; }
+.acct__who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.acct__who strong { font-family: var(--display); font-size: 18px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct__who span { font-size: 14px; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct__menu { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.acct__item { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; color: var(--ink); text-decoration: none; }
+.acct__item + .acct__item { border-top: 1px solid var(--line); }
+.acct__item:active { background: #F2F6EF; }
+.acct__ico { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #E3EEDC; color: var(--green-900); }
+.acct__lbl { flex: 1; font-size: 16px; font-weight: 600; }
+.acct__go { font-size: 24px; color: #66756C; }
+.acct__out { align-self: flex-start; min-height: 44px; padding: 0 4px; background: none; border: 0; color: #B3261E; font: 600 15px var(--body, inherit); }
+.acct__h { margin: 6px 0 0; }
+
+/* Publicar: campos grandes y botón de envío fijo sobre la barra */
+html.app-mode .form-card { padding: 16px; border-radius: 18px; }
+html.app-mode .form input:not([type=checkbox]):not([type=file]), html.app-mode .form select { min-height: 50px; border-radius: 12px; font-size: 16px; }
+html.app-mode .form textarea { border-radius: 12px; font-size: 16px; }
+html.app-mode .field > span:first-child, html.app-mode .field label { font-weight: 600; font-size: 14px; }
+html.app-mode .form__actions { position: sticky; bottom: 66px; z-index: 20; margin: 8px -16px -16px; padding: 12px 16px; background: #fff; border-top: 1px solid var(--line); border-radius: 0 0 18px 18px; }
+html.app-mode .form__actions .btn { width: 100%; min-height: 54px; border-radius: 999px; font-size: 17px; font-weight: 700; }
+html.app-mode .thumbs button { border-radius: 12px; }

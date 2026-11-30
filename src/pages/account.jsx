@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { APP_MODE } from '../lib/appmode'
 import { api, DEMO } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useAsync } from '../lib/useAsync'
@@ -301,16 +302,53 @@ export function Publish() {
   )
 }
 
+// Cabecera y accesos de "Mi cuenta" (solo dentro de la app)
+const MENU_ICONS = {
+  chat: 'M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.7-5.2A8.5 8.5 0 1 1 21 12z',
+  farm: 'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6',
+  heart: 'M12 21s-7.5-4.6-9.5-9.2C1 8.2 3.4 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.6 0 6 3.7 4.5 7.3C19.5 16.4 12 21 12 21z',
+  tag: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0',
+}
+function AccountMenu({ user, farm }) {
+  const name = farm?.name || user.full_name || 'Mi cuenta'
+  const items = [
+    ['/panel/avisos', 'Avisos', 'bell'], ['/panel/comentarios', 'Comentarios', 'chat'], ['/panel/finca', 'Mi perfil', 'farm'],
+    ['/panel/favoritos', 'Favoritos', 'heart'], ['/panel/precio', 'Reportar precio', 'tag'],
+  ]
+  return (
+    <div className="acct app-only">
+      <div className="acct__head">
+        {farm?.logo_url ? <img className="acct__avatar" src={farm.logo_url} alt="" /> : <span className="acct__avatar">{name.slice(0, 1)}</span>}
+        <div className="acct__who"><strong>{name}</strong><span>{farm?.province || user.email}</span></div>
+        <Link to="/publicar" className="btn btn--accent btn--sm">+ Publicar</Link>
+      </div>
+      <div className="acct__menu">
+        {items.map(([to, label, ic]) => (
+          <Link key={to} to={to} className="acct__item">
+            <span className="acct__ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={MENU_ICONS[ic]} /></svg></span>
+            <span className="acct__lbl">{label}</span><span className="acct__go" aria-hidden="true">›</span>
+          </Link>
+        ))}
+      </div>
+      <button className="acct__out" onClick={() => api.signOut()}>Cerrar sesión</button>
+      <h2 className="h2 acct__h">Mis anuncios</h2>
+    </div>
+  )
+}
+
 // ================================ PANEL DEL PRODUCTOR ================================
 export function Dashboard() {
   const { user, loading } = useAuth()
   const farmQ = useAsync(() => user && user.role !== 'admin' ? api.myFarm(user) : Promise.resolve(undefined), [user?.id])
+  const { pathname } = useLocation()
   if (loading) return <div className="wrap section"><Loading /></div>
   if (!user) return <Navigate to="/entrar" replace />
   return (
     <div className="wrap section">
       <Seo title="Mi panel" />
-      <div className="panel-head">
+      {APP_MODE && pathname === '/panel' && <AccountMenu user={user} farm={farmQ.data} />}
+      <div className="panel-head app-hide">
         <h1 className="h1">Hola, {user.full_name?.split(' ')[0] || 'productor'}</h1>
         <div><Link to="/publicar" className="btn btn--accent btn--sm">+ Publicar</Link> <button className="btn btn--ghost btn--sm" onClick={() => api.signOut()}>Salir</button></div>
       </div>
@@ -319,10 +357,10 @@ export function Dashboard() {
         const falta = [!farmQ.data.logo_url && 'logo', !farmQ.data.cover_url && 'portada', !farmQ.data.description && 'descripción', !farmQ.data.district && 'distrito'].filter(Boolean)
         return falta.length ? <p className="notice">Completa tu perfil para vender más: te falta {falta.join(', ')}. <Link to="/panel/finca">Completar ahora</Link></p> : null
       })()}
-      <SectionNav label="Mi panel" items={[
+      <div className="app-hide"><SectionNav label="Mi panel" items={[
         { to: '/panel', label: 'Mis anuncios', end: true }, { to: '/panel/avisos', label: 'Avisos' },
         { to: '/panel/comentarios', label: 'Comentarios' }, { to: '/panel/finca', label: 'Mi perfil' },
-        { to: '/panel/favoritos', label: 'Favoritos' }, { to: '/panel/precio', label: 'Reportar precio' }]} />
+        { to: '/panel/favoritos', label: 'Favoritos' }, { to: '/panel/precio', label: 'Reportar precio' }]} /></div>
       <Routes>
         <Route index element={<MyListings user={user} />} />
         <Route path="avisos" element={<Notifications user={user} />} />
