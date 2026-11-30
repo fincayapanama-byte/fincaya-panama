@@ -8,6 +8,32 @@ const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
 export const DEMO = !URL || !KEY
 export const supabase = DEMO ? null : createClient(URL, KEY)
 
+// ---------- Entrar con Google dentro de la app de Android (Capacitor) ----------
+const NATIVE_REDIRECT = 'com.fincayapanama.app://login'
+const isNativeApp = () => { try { return !!window.Capacitor?.isNativePlatform?.() } catch { return false } }
+const nativePlugin = (n) => { try { const c = window.Capacitor; return c?.Plugins?.[n] || c?.registerPlugin?.(n) || null } catch { return null } }
+let oauthListening = false
+function listenOAuth() {
+  if (DEMO || oauthListening || !isNativeApp()) return
+  const A = nativePlugin('App'); if (!A) return
+  oauthListening = true
+  A.addListener('appUrlOpen', async (ev) => {
+    const url = String(ev?.url || '')
+    if (!url.startsWith(NATIVE_REDIRECT)) return
+    try { await nativePlugin('Browser')?.close?.() } catch { /* ya cerrado */ }
+    const [base, hash = ''] = url.split('#')
+    const params = new URLSearchParams([hash, base.split('?')[1] || ''].filter(Boolean).join('&'))
+    const code = params.get('code'); const at = params.get('access_token'); const rt = params.get('refresh_token')
+    try {
+      if (code) await supabase.auth.exchangeCodeForSession(code)
+      else if (at && rt) await supabase.auth.setSession({ access_token: at, refresh_token: rt })
+      else return
+      window.location.assign('/panel')
+    } catch { /* si falla, la persona puede intentar de nuevo */ }
+  })
+}
+if (typeof window !== 'undefined') listenOAuth()
+
 // =============================== DEMO ===============================
 const STORE_KEY = 'agro-demo-v2'
 const SESSION_KEY = 'agro-demo-session'
@@ -107,6 +133,16 @@ export const api = {
   },
   async signInWithGoogle() {
     if (DEMO) throw new Error('No disponible en modo demo.')
+    if (isNativeApp()) {
+      // App de Android: Google no permite iniciar sesión dentro de la app, así que se abre el navegador del celular y se vuelve con un enlace
+      listenOAuth()
+      const B = nativePlugin('Browser')
+      if (!B) throw new Error('Esta versión de la app no permite entrar con Google. Actualiza FincaYa desde Google Play o entra con tu correo.')
+      const { data, error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: NATIVE_REDIRECT, skipBrowserRedirect: true } })
+      if (error) throw error
+      await B.open({ url: data.url })
+      return
+    }
     authOk(await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}/panel` } }))
   },
   async requestPasswordReset(email) {

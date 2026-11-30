@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { Ago, Loading } from './ui'
-import { autoEnablePush, canInstall, disablePush, enablePush, isIOS, isStandalone, onInstallChange, promptInstall, pushState, pushDebug } from '../lib/push'
+import { autoEnablePush, canInstall, disablePush, enablePush, isIOS, isStandalone, onInstallChange, promptInstall, pushState } from '../lib/push'
 
 export function Bell({ user }) {
   const [n, setN] = useState(0)
@@ -55,7 +55,6 @@ export function NotifyCard({ user, admin = false }) {
         <p className="notify-card__title">{st === 'on' ? 'Notificaciones activadas en este celular' : 'Recibe avisos en tu celular'}</p>
         {st === 'ios-install' && <p className="muted small">En iPhone primero instala la app: toca <b>Compartir</b> <span aria-hidden="true">⬆️</span> y luego <b>"Agregar a pantalla de inicio"</b>. Abre FincaYa desde ese ícono y activa aquí los avisos.</p>}
         {st === 'unsupported' && <p className="muted small">Este navegador no permite notificaciones. Usa Chrome en Android o instala la app en iPhone.</p>}
-        {st === 'unsupported' && <p className="muted small" style={{ fontSize: 11, wordBreak: 'break-all' }}>Diagnóstico: {pushDebug()}</p>}
         {st === 'denied' && <p className="muted small">Bloqueaste las notificaciones. Actívalas en los ajustes del navegador para fincayapanama.com.</p>}
         {(st === 'off' || st === 'on') && <p className="muted small">Te avisamos {what}, aunque no tengas la página abierta.</p>}
         {msg && <p className={`small notify-card__msg ${/^(✅|Activado|Pidiendo|Preparando|Conectando|Registrando|Guardando|Enviando)/.test(msg) ? '' : 'is-err'}`}>{msg}</p>}
