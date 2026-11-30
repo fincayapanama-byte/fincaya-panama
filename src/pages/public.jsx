@@ -77,23 +77,97 @@ const PRICE_TABS = [
   ['destacados', 'Destacados', 'Destacados', <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />],
 ]
 
-// Parte superior del inicio dentro de la app: franjas destacadas y categorías deslizables
+// Rota un índice cada cierto tiempo (con desfase para que los cuadros no cambien a la vez)
+function useRotate(len, ms, delay = 0) {
+  const [i, setI] = useState(0)
+  const [paused, setPaused] = useState(false)
+  useEffect(() => {
+    if (len < 2 || paused) return undefined
+    let iv
+    const t = setTimeout(() => { iv = setInterval(() => setI((x) => (x + 1) % len), ms) }, delay)
+    return () => { clearTimeout(t); clearInterval(iv) }
+  }, [len, ms, delay, paused])
+  return [len ? i % len : 0, setPaused]
+}
+
+const shuffle = (a) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]] } return r }
+
+function Dots({ n, i }) {
+  if (n < 2) return null
+  return <span className="strip__dots" aria-hidden="true">{Array.from({ length: Math.min(n, 6) }, (_, k) => <i key={k} className={k === i % 6 ? 'on' : ''} />)}</span>
+}
+
+// Parte superior del inicio dentro de la app: cuadros con datos reales que rotan y categorías deslizables
 function AppHomeTop({ roots }) {
+  const prices = useAsync(() => api.prices({ days: 10 }), [])
+  const featured = useAsync(() => api.listings({ featured: true, limit: 8 }), [])
+  const recent = useAsync(() => api.listings({ limit: 8 }), [])
+  const farms = useAsync(() => api.farms(), [])
+
+  const plist = useMemo(() => {
+    const all = (prices.data || []).filter((p) => p.price != null)
+    const ima = all.filter((p) => p.source === 'IMA' && p.market === 'Merca Panamá')
+    const today = ima.reduce((m, p) => (p.date > m ? p.date : m), '')
+    const fresh = ima.filter((p) => p.date === today)
+    const FEAT = ['name', 'yuca', 'otoe', 'platano', 'tomate', 'cebolla', 'papa', 'arroz', 'aji', 'zapallo', 'lechon', 'cerdo', 'ganado', 'novillo']
+    const pick = fresh.filter((p) => FEAT.some((f) => p.product_slug.startsWith(f)))
+    return [...all.filter((p) => p.source !== 'IMA'), ...(pick.length ? pick : fresh)].slice(0, 8)
+  }, [prices.data])
+  const flist = useMemo(() => {
+    const f = featured.data || []
+    return (f.length ? f : recent.data || []).filter((l) => l.slug).slice(0, 8)
+  }, [featured.data, recent.data])
+  const isFeat = (featured.data || []).length > 0
+  const ffarms = useMemo(() => shuffle((farms.data || []).filter((f) => f.slug)).slice(0, 8), [farms.data])
+
+  const [pi, pPause] = useRotate(plist.length, 4500, 0)
+  const [li, lPause] = useRotate(flist.length, 5000, 1500)
+  const [fi, fPause] = useRotate(ffarms.length, 5500, 3000)
+  const p = plist[pi], l = flist[li], f = ffarms[fi]
+  const pause = (set) => ({ onTouchStart: () => set(true), onTouchEnd: () => set(false), onTouchCancel: () => set(false) })
+  const chg = p && p.change ? Math.round(p.change * 1000) / 10 : 0
+
   return (
-    <section className="wrap apphome">
+    <section className="apphome">
       <div className="apphome__strips">
-        <Link to="/precios" className="strip strip--green">
+        <div className="strip strip--green" {...pause(pPause)}>
           <span className="strip__t">Precios del día</span>
-          <span className="strip__s">Actualizados hoy</span>
-          <span className="strip__bars" aria-hidden="true"><i style={{ height: '38%' }} /><i style={{ height: '58%' }} /><i style={{ height: '46%' }} /><i className="hi" style={{ height: '78%' }} /><i style={{ height: '64%' }} /></span>
-          <span className="strip__go">Ver precios</span>
-        </Link>
-        <Link to="/buscar" className="strip strip--gold">
-          <span className="strip__t">Destacados</span>
-          <span className="strip__s">De fincas verificadas</span>
-          <span className="strip__img" aria-hidden="true"><b>Destacado</b></span>
-          <span className="strip__go">Ver anuncios</span>
-        </Link>
+          {p ? (
+            <Link to={`/precios/${p.product_slug}`} key={p.product_slug} className="strip__body strip__fade">
+              <span className="strip__name">{p.product_name}</span>
+              <span className="strip__price">{money(p.price)}<small> / {p.unit}</small></span>
+              <span className={`strip__chg ${chg > 0 ? 'up' : chg < 0 ? 'down' : ''}`}>{chg > 0 ? '▲' : chg < 0 ? '▼' : '='} {chg ? `${Math.abs(chg)}%` : 'Sin cambio'}</span>
+              {p.values?.length > 1 && <span className="strip__spark"><Sparkline values={p.values} w={110} h={30} /></span>}
+            </Link>
+          ) : <span className="strip__body strip__empty">{prices.loading ? 'Cargando…' : 'Pronto verás los precios'}</span>}
+          <span className="strip__foot"><Dots n={plist.length} i={pi} /><Link to="/precios" className="strip__go">Ver todos</Link></span>
+        </div>
+
+        <div className="strip strip--gold" {...pause(lPause)}>
+          <span className="strip__t">{isFeat || !flist.length ? 'Destacados' : 'Nuevos'}</span>
+          {l ? (
+            <Link to={`/anuncio/${l.slug}`} key={l.slug} className="strip__body strip__fade">
+              <span className="strip__img" style={l.images?.[0] ? { backgroundImage: `url(${l.images[0]})` } : undefined}>{isFeat && <b>Destacado</b>}</span>
+              <span className="strip__name strip__name--2">{l.title}</span>
+              <span className="strip__price">{money(l.price)}<small> / {l.unit}</small></span>
+            </Link>
+          ) : <span className="strip__body strip__empty">{featured.loading ? 'Cargando…' : 'Sin anuncios aún'}</span>}
+          <span className="strip__foot"><Dots n={flist.length} i={li} /><Link to="/buscar" className="strip__go">Ver anuncios</Link></span>
+        </div>
+
+        <div className="strip strip--sand" {...pause(fPause)}>
+          <span className="strip__t">Fincas</span>
+          {f ? (
+            <Link to={`/finca/${f.slug}`} key={f.slug} className="strip__body strip__fade">
+              <span className="strip__img strip__img--farm" style={f.cover_url ? { backgroundImage: `url(${f.cover_url})` } : undefined}>
+                {f.logo_url ? <img src={f.logo_url} alt="" /> : <em>{(f.name || '?').slice(0, 1)}</em>}
+              </span>
+              <span className="strip__name strip__name--2">{f.name}{f.verified && ' ✔'}</span>
+              <span className="strip__sub">{f.province}</span>
+            </Link>
+          ) : <span className="strip__body strip__empty">{farms.loading ? 'Cargando…' : 'Sin fincas aún'}</span>}
+          <span className="strip__foot"><Dots n={ffarms.length} i={fi} /><Link to="/fincas" className="strip__go">Ver fincas</Link></span>
+        </div>
       </div>
       <div className="appcats" role="list">
         <Link to="/buscar" className="appcat is-on" role="listitem"><span className="appcat__ico"><IcoGlobe size={26} /></span><span className="appcat__n">Todo</span></Link>
