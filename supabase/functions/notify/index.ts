@@ -29,16 +29,74 @@ async function once(key: string) {
 
 type Msg = { kind: string; title: string; body: string; url: string }
 
+// ---------- Celulares con la app nativa (Firebase Cloud Messaging) ----------
+// Requiere el secret FIREBASE_SERVICE_ACCOUNT (JSON de la cuenta de servicio). Sin él, solo se usa Web Push.
+let fcmCache: { token: string; exp: number } | null = null
+const b64url = (x: ArrayBuffer | string) => {
+  const b = typeof x === 'string' ? new TextEncoder().encode(x) : new Uint8Array(x)
+  let s = ''; b.forEach((c) => { s += String.fromCharCode(c) })
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+async function fcmAccess(sa: { client_email: string; private_key: string }) {
+  if (fcmCache && fcmCache.exp > Date.now() + 60000) return fcmCache.token
+  const iat = Math.floor(Date.now() / 1000)
+  const head = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))
+  const claim = b64url(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat, exp: iat + 3600 }))
+  const der = Uint8Array.from(atob(sa.private_key.replace(/-----[A-Z ]+-----/g, '').replace(/\s/g, '')), (c) => c.charCodeAt(0))
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign'])
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(`${head}.${claim}`))
+  const r = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${head}.${claim}.${b64url(sig)}` }),
+  })
+  const j = await r.json()
+  if (!j.access_token) throw new Error(j.error_description || j.error || 'Sin token de Firebase')
+  fcmCache = { token: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 }
+  return fcmCache.token
+}
+
+async function sendFcm(userIds: string[], m: { kind: string; title: string; body: string; url: string }) {
+  const raw = env('FIREBASE_SERVICE_ACCOUNT')
+  if (!raw) return 0
+  try {
+    const sa = JSON.parse(raw)
+    const { data: toks } = await db.from('fcm_tokens').select('id,token').in('user_id', userIds)
+    if (!toks?.length) return 0
+    const access = await fcmAccess(sa)
+    let ok = 0
+    await Promise.all(toks.map(async (t: { id: string; token: string }) => {
+      try {
+        const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
+          method: 'POST', headers: { Authorization: `Bearer ${access}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: { token: t.token, notification: { title: m.title, body: m.body }, data: { url: m.url, kind: m.kind },
+            android: { priority: 'HIGH', notification: { tag: m.kind, color: '#0B5D3B', icon: 'ic_notification_icon' } } } }),
+        })
+        if (r.ok) ok++
+        else if (r.status === 404 || r.status === 400) {
+          const e = await r.json().catch(() => ({}))
+          if (/UNREGISTERED|NOT_FOUND|INVALID_ARGUMENT/.test(JSON.stringify(e))) await db.from('fcm_tokens').delete().eq('id', t.id)
+        }
+      } catch (_) { /* un celular caído no detiene a los demás */ }
+    }))
+    return ok
+  } catch (_) { return 0 }
+}
+
 async function deliver(userIds: string[], m: Msg) {
   if (!userIds.length) return { users: 0, pushes: 0 }
   await db.from('notifications').insert(userIds.map((user_id) => ({ user_id, ...m })))
+  const [web, app] = await Promise.all([sendWebPush(userIds, m), sendFcm(userIds, m)])
+  return { users: userIds.length, pushes: web + app, app }
+}
+
+async function sendWebPush(userIds: string[], m: Msg) {
   const { data: subs } = await db.from('push_subscriptions').select('*').in('user_id', userIds)
-  if (!subs?.length) return { users: userIds.length, pushes: 0 }
+  if (!subs?.length) return 0
   const k = await vapid()
   webpush.setVapidDetails('mailto:hola@fincayapanama.com', k.publicKey, k.privateKey)
   let ok = 0
   const payload = JSON.stringify({ title: m.title, body: m.body, url: m.url, tag: m.kind })
-  await Promise.all(subs.map(async (s) => {
+  await Promise.all(subs.map(async (s: any) => {
     try {
       const req = webpush.generateRequestDetails({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 86400 })
       const r = await fetch(req.endpoint, { method: 'POST', headers: req.headers as Record<string, string>, body: req.body })
@@ -46,7 +104,7 @@ async function deliver(userIds: string[], m: Msg) {
       else if (r.ok) ok++
     } catch (_) { /* un dispositivo caído no detiene a los demás */ }
   }))
-  return { users: userIds.length, pushes: ok }
+  return ok
 }
 
 // ¿Está activado este aviso del admin? (si la tabla aún no existe o falla la lectura, se envía)
