@@ -92,6 +92,8 @@ jobs:
           mkdir -p $R/values
           printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="fy_green">#0B5D3B</color>\n</resources>\n' > $R/values/fy_colors.xml
           sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notification_icon" />\n    <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/fy_green" />\n    </application>#' android/app/src/main/AndroidManifest.xml
+          grep -q 'POST_NOTIFICATIONS' android/app/src/main/AndroidManifest.xml || sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' android/app/src/main/AndroidManifest.xml
+          grep -n "POST_NOTIFICATIONS" android/app/src/main/AndroidManifest.xml
           grep -n "default_notification" android/app/src/main/AndroidManifest.xml
           grep -n "google-services" android/app/build.gradle android/build.gradle || true
       - name: Versión
