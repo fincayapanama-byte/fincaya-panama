@@ -945,3 +945,13 @@ html.app-mode { overscroll-behavior-y: contain; }
 .adm .kpi { padding: 12px; } .adm .kpi strong { font-size: 24px; }
 .adm .card { padding: 14px; }
 .adm input:not([type=checkbox]):not([type=file]), .adm select { min-height: 48px; font-size: 16px; }
+
+/* Ilustraciones 3D (avisos y categorías, solo app) */
+.catimg { display: block; width: 100%; height: 100%; object-fit: contain; }
+.appcat__ico:has(.catimg) { width: 64px; height: 64px; background: none; }
+.appcat.is-on .appcat__ico:has(.catimg) { background: none; box-shadow: 0 0 0 3px var(--orange-action); border-radius: 50%; }
+.notif-list a:has(.notif__img) { flex-direction: row; align-items: center; gap: 12px; }
+.notif__img { flex: none; width: 52px; height: 52px; }
+.notif__txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.notif__txt strong { color: var(--ink); } .notif__txt > span { color: var(--muted); }
+.appcats { padding-top: 6px; }

@@ -1,3 +1,4 @@
+import { APP_MODE } from '../lib/appmode'
 // Centro de avisos, campana del encabezado y tarjeta para activar notificaciones
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -68,6 +69,11 @@ export function NotifyCard({ user, admin = false }) {
   )
 }
 
+// Ilustración según el tipo de aviso (modo app)
+const NOTIF_IMG = { admin_farm: 'av-registro', admin_pending: 'av-pendiente', admin_expiring: 'av-pendiente', listing_approved: 'av-aprobado', test: 'av-aprobado',
+  listing_rejected: 'av-rechazado', admin_daily_prices: 'av-precios', admin_price: 'av-precios', comment: 'av-comentario', listing_contact: 'av-comentario', admin_report: 'av-reporte' }
+const noEmoji = (t) => String(t || '').replace(/^[^\p{L}\p{N}"¿¡]+/u, '')
+
 export function Notifications({ user }) {
   const [list, setList] = useState(null)
   useEffect(() => { api.notifications(user).then((l) => { setList(l); if (l.some((n) => !n.read_at)) api.markAllRead(user).catch(() => {}) }) }, [user.id])
@@ -81,9 +87,12 @@ export function Notifications({ user }) {
           {list.map((n) => (
             <li key={n.id} className={n.read_at ? '' : 'is-new'}>
               <Link to={rel(n.url)}>
-                <strong>{n.title}</strong>
-                {n.body && <span>{n.body}</span>}
-                <Ago iso={n.created_at} />
+                {APP_MODE && <img className="notif__img" src={`/icons/${NOTIF_IMG[n.kind] || 'av-comentario'}.png`} width="52" height="52" alt="" loading="lazy" decoding="async" />}
+                <span className="notif__txt">
+                  <strong>{APP_MODE ? noEmoji(n.title) : n.title}</strong>
+                  {n.body && <span>{n.body}</span>}
+                  <Ago iso={n.created_at} />
+                </span>
               </Link>
             </li>
           ))}

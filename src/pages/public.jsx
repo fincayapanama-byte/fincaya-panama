@@ -5,7 +5,7 @@ import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useAsync } from '../lib/useAsync'
 import { BRAND, PROVINCES, money, slugify, unitShort, waLink } from '../lib/config'
-import { IcoMap, IcoArrow, IcoChevron, IcoFacebook, IcoGlobe, IcoInstagram, IcoMail, IcoPhone, IcoTikTok, IcoWhatsApp, CatIcon, handle } from '../components/icons'
+import { IcoMap, IcoArrow, IcoChevron, IcoFacebook, IcoGlobe, IcoInstagram, IcoMail, IcoPhone, IcoTikTok, IcoWhatsApp, CatIcon, CatImg, handle } from '../components/icons'
 import { FarmsMap } from '../components/FarmMap'
 import { ACTIVITIES, PROVINCE_CENTER, activity } from '../lib/geo'
 import TrendGrid from '../components/TrendGrid'
@@ -170,10 +170,10 @@ function AppHomeTop({ roots }) {
         </div>
       </div>
       <div className="appcats" role="list">
-        <Link to="/buscar" className="appcat is-on" role="listitem"><span className="appcat__ico"><IcoGlobe size={26} /></span><span className="appcat__n">Todo</span></Link>
+        <Link to="/buscar" className="appcat is-on" role="listitem"><span className="appcat__ico"><CatImg slug="todo" /></span><span className="appcat__n">Todo</span></Link>
         {roots.map((c) => (
           <Link key={c.slug} to={`/c/${c.slug}`} className="appcat" role="listitem">
-            <span className="appcat__ico"><CatIcon slug={c.slug} size={26} /></span><span className="appcat__n">{c.name}</span>
+            <span className="appcat__ico"><CatImg slug={c.slug} /></span><span className="appcat__n">{c.name}</span>
           </Link>
         ))}
       </div>
