@@ -105,6 +105,10 @@ export const api = {
     }
     authOk(await supabase.auth.signInWithPassword({ email, password }))
   },
+  async signInWithGoogle() {
+    if (DEMO) throw new Error('No disponible en modo demo.')
+    authOk(await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}/panel` } }))
+  },
   async requestPasswordReset(email) {
     if (DEMO) throw new Error('No disponible en modo demo.')
     authOk(await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/restablecer-contrasena` }))
