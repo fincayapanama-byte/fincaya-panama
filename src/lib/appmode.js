@@ -13,3 +13,16 @@ function detect() {
 }
 export const APP_MODE = typeof window !== 'undefined' && detect()
 if (APP_MODE) document.documentElement.classList.add('app-mode')
+
+// Botón atrás de Android: vuelve a la pantalla anterior y, desde el inicio, cierra la app
+if (APP_MODE) {
+  try {
+    const App = window.Capacitor?.Plugins?.App || window.Capacitor?.registerPlugin?.('App')
+    App?.addListener?.('backButton', () => {
+      const p = window.location.pathname
+      if (p !== '/' && window.history.length > 1) window.history.back()
+      else if (p !== '/') window.location.assign('/')
+      else App.exitApp?.()
+    })
+  } catch { /* sin plugin: Android usa su comportamiento normal */ }
+}

@@ -123,7 +123,7 @@ export function Footer() {
 
 // ---------- Tarjetas y piezas ----------
 // Compartir un anuncio: menú nativo del celular; si no existe, copia el enlace
-export function ShareButton({ title, text, url }) {
+export function ShareButton({ title, text, url, mini }) {
   const [done, setDone] = useState(false)
   const go = async (e) => {
     e.preventDefault(); e.stopPropagation()
@@ -135,8 +135,8 @@ export function ShareButton({ title, text, url }) {
     catch { window.prompt('Copia el enlace:', link) }
   }
   return (
-    <span className="sharewrap">
-      <button type="button" className="fav fav--big sharebtn" aria-label="Compartir anuncio" onClick={go}>
+    <span className={`sharewrap ${mini ? 'sharewrap--mini' : ''}`}>
+      <button type="button" className={mini ? 'fav sharebtn' : 'fav fav--big sharebtn'} aria-label="Compartir anuncio" onClick={go}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="18" cy="18" r="2.5" /><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6" /></svg>
       </button>
       {done && <span className="sharewrap__ok" role="status">Enlace copiado</span>}
@@ -163,6 +163,7 @@ export function ListingCard({ l }) {
       <div className="lcard__img" style={img ? { backgroundImage: `url(${img})` } : undefined} role={img ? 'img' : undefined} aria-label={img ? l.title : undefined}>
         {!img && <span className="lcard__noimg">{l.category?.name || 'Sin foto'}</span>}
         {l.featured && <span className="tag tag--accent lcard__flag">Destacado</span>}
+        {APP_MODE && <ShareButton mini title={l.title} text={`${l.title} — ${money(l.price)} / ${l.unit} en ${BRAND.name}`} url={`${window.location.origin}/anuncio/${l.slug}`} />}
         <FavButton id={l.id} />
       </div>
       <div className="lcard__body">

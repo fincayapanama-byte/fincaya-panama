@@ -903,3 +903,22 @@ html.app-mode .mobilebar .btn--wa { padding: 0 12px; }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .offbar { position: sticky; top: 0; z-index: 60; padding: 8px 16px; background: #B3261E; color: #fff; font-size: 14px; font-weight: 600; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .spin, .skel__img, .skel__l { animation: none; } }
+
+/* Sugerencias de búsqueda (app) */
+.sugg__veil { position: fixed; inset: 0; z-index: -1; background: rgba(0, 0, 0, .35); border: 0; padding: 0; }
+.sugg { position: absolute; left: 0; right: 0; top: 100%; z-index: 61; max-height: 60vh; overflow-y: auto; background: #fff; color: var(--ink); border-radius: 0 0 18px 18px; box-shadow: 0 12px 24px rgba(0, 0, 0, .18); padding: 6px 16px 14px; }
+.sugg__sec { padding-top: 8px; }
+.sugg__h { display: flex; justify-content: space-between; align-items: center; margin: 4px 0; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #66756C; }
+.sugg__h button { background: none; border: 0; color: var(--green-900); font: 600 14px inherit; text-transform: none; letter-spacing: 0; min-height: 36px; }
+.sugg__item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; font-size: 16px; color: var(--ink); }
+.sugg__chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.sugg__chip { display: inline-flex; align-items: center; min-height: 42px; padding: 0 16px; border-radius: 999px; background: #E3EEDC; color: var(--green-900); font-size: 15px; font-weight: 600; text-decoration: none; }
+.appbar { position: sticky; }
+
+/* Compartir en tarjetas (app) y arrastrar para actualizar */
+.sharewrap--mini { position: absolute; right: 56px; top: 10px; z-index: 2; }
+.sharewrap--mini .fav { position: static; }
+.sharewrap--mini .sharewrap__ok { position: fixed; left: 50%; right: auto; top: auto; bottom: 90px; transform: translateX(-50%); }
+.ptr { position: fixed; top: 70px; left: 50%; z-index: 70; width: 40px; height: 40px; margin-top: -40px; border-radius: 50%; background: #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); display: grid; place-items: center; color: var(--green-900); font-size: 22px; font-weight: 700; }
+.ptr.is-busy .ptr__i { animation: spin .8s linear infinite; }
+html.app-mode { overscroll-behavior-y: contain; }
