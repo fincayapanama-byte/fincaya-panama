@@ -25,11 +25,19 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Instalar Capacitor (solo para la app, no afecta a la web)
-        run: npm install --no-save --no-package-lock @capacitor/core @capacitor/cli @capacitor/android
+        run: npm install --no-save --no-package-lock @capacitor/core @capacitor/cli @capacitor/android @capacitor/push-notifications
+      - name: Comprobar archivo de Firebase
+        run: |
+          GS=$(ls capacitor/google-services.json capacitor/www/google-services.json 2>/dev/null | head -1)
+          test -n "$GS" || { echo "::error::Falta google-services.json (descárgalo de Firebase y súbelo a la carpeta capacitor/)"; exit 1; }
+          grep -q '"package_name": *"com.fincayapanama.app"' "$GS" || { echo "::error::El google-services.json no es de la app com.fincayapanama.app"; exit 1; }
+          cp "$GS" "$RUNNER_TEMP/google-services.json"
+          rm -f capacitor/www/google-services.json
       - name: Generar proyecto Android
         run: |
           mv android android-twa
           npx cap add android
+          cp "$RUNNER_TEMP/google-services.json" android/app/google-services.json
       - name: Íconos de la app (los mismos de la versión actual)
         run: |
           for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi mipmap-anydpi-v26; do
@@ -73,6 +81,19 @@ jobs:
             }
           }
           JAVA
+      - name: Ícono y color de las notificaciones
+        run: |
+          R=android/app/src/main/res
+          for d in drawable-mdpi drawable-hdpi drawable-xhdpi drawable-xxhdpi drawable-xxxhdpi; do
+            if [ -f "android-twa/app/src/main/res/$d/ic_notification_icon.png" ]; then
+              mkdir -p $R/$d && cp android-twa/app/src/main/res/$d/ic_notification_icon.png $R/$d/
+            fi
+          done
+          mkdir -p $R/values
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="fy_green">#0B5D3B</color>\n</resources>\n' > $R/values/fy_colors.xml
+          sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notification_icon" />\n    <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/fy_green" />\n    </application>#' android/app/src/main/AndroidManifest.xml
+          grep -n "default_notification" android/app/src/main/AndroidManifest.xml
+          grep -n "google-services" android/app/build.gradle android/build.gradle || true
       - name: Versión
         working-directory: android
         run: |
