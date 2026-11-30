@@ -28,3 +28,9 @@ const CAT_PATHS = {
   'fincas-propiedades': <><path d="M3 11 12 4l9 7"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/><path d="M2 20h20"/></>,
 }
 export const CatIcon = ({ slug, ...p }) => <L {...p}>{CAT_PATHS[slug] || CAT_PATHS.agricultura}</L>
+
+// Ilustraciones 3D de las categorías (modo app). Si una categoría no tiene, se usa el ícono de línea.
+const CAT_IMG = { ganaderia: 'cat-ganaderia', porcicultura: 'cat-porcicultura', avicultura: 'cat-avicultura', ovinocultura: 'cat-ovinocultura', agricultura: 'cat-agricultura', maquinaria: 'cat-maquinaria', insumos: 'cat-insumos', todo: 'cat-todo', 'fincas-propiedades': 'av-registro', servicios: 'cat-servicios' }
+export const CatImg = ({ slug, size = 60 }) => (CAT_IMG[slug]
+  ? <img className="catimg" src={`/icons/${CAT_IMG[slug]}.png`} width={size} height={size} alt="" loading="lazy" decoding="async" />
+  : <CatIcon slug={slug} size={size * 0.45} />)
