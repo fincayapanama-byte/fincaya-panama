@@ -2,7 +2,7 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
 import { Header, Footer } from './components/ui'
 import { AutoPush } from './components/Notify'
-import { AppBar, TabBar } from './components/AppShell'
+import { AppBar, TabBar, OfflineBar } from './components/AppShell'
 import { APP_MODE } from './lib/appmode'
 import { Home, Search, ListingPage, FarmPage, Farms, FarmsMapPage, Prices, ProductPrice, Safety, About, Faq, Privacy, DeleteAccount, NotFound } from './pages/public'
 import { Login, ResetPassword, Publish, Dashboard } from './pages/account'
@@ -15,6 +15,7 @@ export default function App() {
     <>
       {APP_MODE ? <AppBar /> : <Header />}
       <AutoPush />
+      {APP_MODE && <OfflineBar />}
       <main key={APP_MODE ? pathname : undefined} className={APP_MODE ? 'pagein' : undefined}>
         <Routes>
           <Route path="/" element={<Home />} />

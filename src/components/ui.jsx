@@ -1,3 +1,4 @@
+import { APP_MODE } from '../lib/appmode'
 import { Bell } from './Notify'
 import { IcoFacebook, IcoInstagram, IcoTikTok, IcoWhatsApp } from './icons'
 import { useEffect, useState } from 'react'
@@ -183,12 +184,12 @@ export function ListingCard({ l }) {
 export const Verified = () => <span className="verified" title="Finca verificada">✔ Verificada</span>
 
 export function Grid({ items, empty = 'No hay anuncios con esos filtros todavía.' }) {
-  if (!items) return <Loading />
+  if (!items) return APP_MODE ? <div className="grid" aria-busy="true">{[0, 1, 2, 3].map((k) => <div key={k} className="lcard skel"><div className="skel__img" /><div className="skel__l" /><div className="skel__l skel__l--s" /></div>)}</div> : <Loading />
   if (!items.length) return <p className="empty">{empty}</p>
   return <div className="grid">{items.map((l) => <ListingCard key={l.id} l={l} />)}</div>
 }
 
-export const Loading = () => <p className="muted loading">Cargando…</p>
+export const Loading = () => (APP_MODE ? <div className="spin" role="status" aria-label="Cargando" /> : <p className="muted loading">Cargando…</p>)
 
 export function Sparkline({ values, w = 120, h = 32, stretch = false }) {
   if (!values?.length) return null

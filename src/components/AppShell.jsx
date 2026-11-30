@@ -44,6 +44,18 @@ export function AppBar() {
   )
 }
 
+// Aviso cuando no hay internet
+export function OfflineBar() {
+  const [off, setOff] = useState(typeof navigator !== 'undefined' && navigator.onLine === false)
+  useEffect(() => {
+    const on = () => setOff(false), no = () => setOff(true)
+    window.addEventListener('online', on); window.addEventListener('offline', no)
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', no) }
+  }, [])
+  if (!off) return null
+  return <div className="offbar" role="status">Sin conexión a internet. Reintentaremos cuando vuelva.</div>
+}
+
 export function TabBar() {
   const { user } = useAuth()
   const { pathname } = useLocation()

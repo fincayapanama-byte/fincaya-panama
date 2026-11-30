@@ -892,3 +892,14 @@ html.app-mode .mobilebar .btn--wa { padding: 0 12px; }
 .mycard__acts { display: flex; gap: 8px; }
 .mycard__acts .btn { flex: 1; min-height: 44px; }
 .mycard__del { color: #B3261E; }
+
+/* Cargando y sin conexión (app) */
+.spin { width: 34px; height: 34px; margin: 40px auto; border-radius: 50%; border: 4px solid #D5DDD3; border-top-color: var(--green-900); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.skel { pointer-events: none; padding-bottom: 14px; }
+.skel__img { aspect-ratio: 4 / 3; background: #E6E2D2; }
+.skel__l { height: 14px; margin: 12px 10px 0; border-radius: 7px; background: #E6E2D2; } .skel__l--s { width: 50%; }
+.skel__img, .skel__l { background-image: linear-gradient(90deg, #E6E2D2 0, #F1EEE0 50%, #E6E2D2 100%); background-size: 200% 100%; animation: shimmer 1.2s ease-in-out infinite; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.offbar { position: sticky; top: 0; z-index: 60; padding: 8px 16px; background: #B3261E; color: #fff; font-size: 14px; font-weight: 600; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .spin, .skel__img, .skel__l { animation: none; } }
