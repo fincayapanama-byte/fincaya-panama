@@ -25,7 +25,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Instalar Capacitor (solo para la app, no afecta a la web)
-        run: npm install --no-save --no-package-lock @capacitor/core @capacitor/cli @capacitor/android @capacitor/push-notifications
+        run: npm install --no-package-lock @capacitor/core @capacitor/cli @capacitor/android @capacitor/push-notifications
       - name: Comprobar archivo de Firebase
         run: |
           GS=$(ls capacitor/google-services.json capacitor/www/google-services.json 2>/dev/null | head -1)
@@ -38,6 +38,8 @@ jobs:
           mv android android-twa
           npx cap add android
           cp "$RUNNER_TEMP/google-services.json" android/app/google-services.json
+          grep -q 'push-notifications' android/capacitor.settings.gradle || { echo "::error::El complemento de avisos no quedó incluido en la app"; cat android/capacitor.settings.gradle; exit 1; }
+          grep -n 'push-notifications' android/capacitor.settings.gradle
       - name: Íconos de la app (los mismos de la versión actual)
         run: |
           for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi mipmap-anydpi-v26; do
