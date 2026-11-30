@@ -121,6 +121,28 @@ export function Footer() {
 }
 
 // ---------- Tarjetas y piezas ----------
+// Compartir un anuncio: menú nativo del celular; si no existe, copia el enlace
+export function ShareButton({ title, text, url }) {
+  const [done, setDone] = useState(false)
+  const go = async (e) => {
+    e.preventDefault(); e.stopPropagation()
+    const link = url || window.location.href
+    try {
+      if (navigator.share) { await navigator.share({ title, text, url: link }); return }
+    } catch (err) { if (err?.name === 'AbortError') return }
+    try { await navigator.clipboard.writeText(link); setDone(true); setTimeout(() => setDone(false), 2200) }
+    catch { window.prompt('Copia el enlace:', link) }
+  }
+  return (
+    <span className="sharewrap">
+      <button type="button" className="fav fav--big sharebtn" aria-label="Compartir anuncio" onClick={go}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="18" cy="18" r="2.5" /><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6" /></svg>
+      </button>
+      {done && <span className="sharewrap__ok" role="status">Enlace copiado</span>}
+    </span>
+  )
+}
+
 export function FavButton({ id, big }) {
   const { favs, toggleFav } = useAuth()
   const on = favs.includes(id)

@@ -4,13 +4,13 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useAsync } from '../lib/useAsync'
-import { BRAND, PROVINCES, money, slugify, waLink } from '../lib/config'
+import { BRAND, PROVINCES, money, slugify, unitShort, waLink } from '../lib/config'
 import { IcoMap, IcoArrow, IcoChevron, IcoFacebook, IcoGlobe, IcoInstagram, IcoMail, IcoPhone, IcoTikTok, IcoWhatsApp, CatIcon, handle } from '../components/icons'
 import { FarmsMap } from '../components/FarmMap'
 import { ACTIVITIES, PROVINCE_CENTER, activity } from '../lib/geo'
 import TrendGrid from '../components/TrendGrid'
 import { trendsFromSummary } from '../lib/priceStats'
-import { AdSlot, Ago, FavButton, Grid, Loading, PriceTable, Seo, Sparkline, Verified, ListingCard } from '../components/ui'
+import { AdSlot, Ago, FavButton, Grid, Loading, PriceTable, Seo, Sparkline, Verified, ListingCard, ShareButton } from '../components/ui'
 
 // Ordena el resumen de precios. En alza/baja, lo más reciente va primero ante empates.
 export function sortPrices(list, order) {
@@ -468,7 +468,7 @@ export function ListingPage() {
           <AdSlot placement="anuncio_inferior" />
         </div>
         <aside className="buybox card detail__buy">
-          <div className="buybox__top">{l.featured ? <span className="tag tag--accent">Destacado</span> : <span />}<FavButton id={l.id} big /></div>
+          <div className="buybox__top">{l.featured ? <span className="tag tag--accent">Destacado</span> : <span />}<span className="buybox__acts"><ShareButton title={l.title} text={`${l.title} — ${money(l.price)} / ${l.unit} en ${BRAND.name}`} url={`${window.location.origin}/anuncio/${l.slug}`} /><FavButton id={l.id} big /></span></div>
           <h1 className="buybox__title">{l.title}</h1>
           <p className="buybox__price">{money(l.price)} <span>/ {l.unit}</span></p>
           <a className="btn btn--wa btn--block" href={waLink(f.whatsapp, text)} target="_blank" rel="noopener" onClick={contact}><IcoWhatsApp size={22} /> Contactar por WhatsApp</a>
@@ -485,7 +485,7 @@ export function ListingPage() {
         </aside>
       </div>
       <div className="mobilebar">
-        <span className="mobilebar__price">{money(l.price)}<small> / {l.unit}</small></span>
+        <span className="mobilebar__price" title={`${money(l.price)} por ${l.unit}`}><svg className="mobilebar__tag" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 13l-7 7-9-9V4h7z"/><circle cx="8" cy="8" r="1.5"/></svg>{money(l.price)}<small> / {unitShort(l.unit)}</small></span>
         {f.phone && <a className="btn btn--ghost mobilebar__call" href={`tel:${f.phone}`} onClick={contact} aria-label="Llamar"><IcoPhone /></a>}
         <a className="btn btn--wa" href={waLink(f.whatsapp, text)} target="_blank" rel="noopener" onClick={contact}><IcoWhatsApp size={20} /> WhatsApp</a>
       </div>

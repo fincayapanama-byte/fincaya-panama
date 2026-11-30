@@ -15,6 +15,9 @@ export const PROVINCES = [
   'Comarca Ngäbe-Buglé', 'Comarca Guna Yala', 'Comarca Emberá-Wounaan',
 ]
 
+// Abreviaturas para espacios reducidos (barra inferior, tarjetas)
+const UNIT_SHORT = { unidad: 'und', cabeza: 'cab', libra: 'lb', quintal: 'qq', docena: 'doc', kg: 'kg', saco: 'saco', caja: 'caja' }
+export const unitShort = (u) => UNIT_SHORT[String(u || '').toLowerCase()] || u
 export const UNITS = ['unidad', 'cabeza', 'libra', 'kg', 'quintal', 'saco', 'docena', 'caja']
 
 export const AD_PLACEMENTS = {
