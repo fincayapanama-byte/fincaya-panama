@@ -4,13 +4,13 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useAsync } from '../lib/useAsync'
-import { BRAND, PROVINCES, money, slugify, unitShort, waLink } from '../lib/config'
+import { BRAND, PROVINCES, money, slugify, unitAbbr, unitShort, waLink } from '../lib/config'
 import { IcoMap, IcoArrow, IcoChevron, IcoFacebook, IcoGlobe, IcoInstagram, IcoMail, IcoPhone, IcoTikTok, IcoWhatsApp, CatIcon, CatImg, handle } from '../components/icons'
 import { FarmsMap } from '../components/FarmMap'
 import { ACTIVITIES, PROVINCE_CENTER, activity } from '../lib/geo'
 import TrendGrid from '../components/TrendGrid'
-import { trendsFromSummary } from '../lib/priceStats'
-import { AdSlot, Ago, FavButton, Grid, Loading, PriceTable, Seo, Sparkline, Verified, ListingCard, ShareButton } from '../components/ui'
+import { fechaCorta as fechaCortaP, trendsFromSummary } from '../lib/priceStats'
+import { AdSlot, Ago, FavButton, Grid, Loading, PriceTable, Seo, Sparkline, Verified, ListingCard, ShareButton, summarizePrices } from '../components/ui'
 
 // Ordena el resumen de precios. En alza/baja, lo más reciente va primero ante empates.
 export function sortPrices(list, order) {
@@ -135,7 +135,7 @@ function AppHomeTop({ roots }) {
           {p ? (
             <Link to={`/precios/${p.product_slug}`} key={p.product_slug} className="strip__body strip__fade">
               <span className="strip__name">{p.product_name}</span>
-              <span className="strip__price">{money(p.price)}<small> / {p.unit}</small></span>
+              <span className="strip__price">{money(p.price)}<small> / {unitAbbr(p.unit)}</small></span>
               <span className={`strip__chg ${chg > 0 ? 'up' : chg < 0 ? 'down' : ''}`}>{chg > 0 ? '▲' : chg < 0 ? '▼' : '='} {chg ? `${Math.abs(chg)}%` : 'Sin cambio'}</span>
               {p.values?.length > 1 && <span className="strip__spark"><Sparkline values={p.values} w={110} h={30} /></span>}
             </Link>
@@ -149,7 +149,7 @@ function AppHomeTop({ roots }) {
             <Link to={`/anuncio/${l.slug}`} key={l.slug} className="strip__body strip__fade">
               <span className="strip__img" style={l.images?.[0] ? { backgroundImage: `url(${l.images[0]})` } : undefined}>{isFeat && <b>Destacado</b>}</span>
               <span className="strip__name strip__name--2">{l.title}</span>
-              <span className="strip__price">{money(l.price)}<small> / {l.unit}</small></span>
+              <span className="strip__price">{money(l.price)}<small> / {unitAbbr(l.unit)}</small></span>
             </Link>
           ) : <span className="strip__body strip__empty">{featured.loading ? 'Cargando…' : 'Sin anuncios aún'}</span>}
           <span className="strip__foot"><Dots n={flist.length} i={li} /><Link to="/buscar" className="strip__go">Ver anuncios</Link></span>
@@ -620,6 +620,105 @@ export function Farms() {
   )
 }
 
+const ORDERS = [['az', 'A–Z'], ['alza', 'Sube'], ['baja', 'Baja'], ['caro', 'Más caro'], ['barato', 'Más barato']]
+function Pill({ change }) {
+  const c = Math.round((change || 0) * 1000) / 10
+  return <span className={`pill ${c > 0 ? 'up' : c < 0 ? 'down' : 'eq'}`}>{c > 0 ? '▲' : c < 0 ? '▼' : '='} {Math.abs(c)}%</span>
+}
+
+// Precios del día con aspecto de app: encabezado, filtros en botones, movimientos y lista
+function PricesApp({ markets, sel, setMarket, data, q, setQ, order, setOrder, last }) {
+  const rows = useMemo(() => (data ? summarizePrices(data) : null), [data])
+  const norm = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const list = useMemo(() => sortPrices((rows || []).filter((p) => !q || norm(p.product_name).includes(norm(q))), order), [rows, q, order])
+  const moving = (rows || []).filter((p) => p.change)
+  const up = [...moving].sort((a, b) => b.change - a.change)[0]
+  const down = [...moving].sort((a, b) => a.change - b.change)[0]
+  return (
+    <div className="pa">
+      <Seo title="Precios agropecuarios del día en Panamá" />
+      <div className="pa__top">
+        <h1 className="pa__h">Precios del día</h1>
+        <span className="pa__ref"><i />Referencia IMA{last ? ` · ${fechaCortaP(last)}` : ''}</span>
+      </div>
+      <div className="wrap pa__body">
+        {markets?.length > 0 && (
+          <div className="pa__chips">
+            {markets.map((m) => <button key={m.market} className={`chip ${sel === m.market ? 'is-on' : ''}`} onClick={() => setMarket(m.market)}>{m.market}</button>)}
+            <button className={`chip ${sel === '' ? 'is-on' : ''}`} onClick={() => setMarket('')}>Todos</button>
+          </div>
+        )}
+        <label className="pa__search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar producto" aria-label="Buscar producto" /></label>
+        <div className="pa__chips">{ORDERS.map(([k, l]) => <button key={k} className={`chip chip--s ${order === k ? 'is-on' : ''}`} onClick={() => setOrder(k)}>{l}</button>)}</div>
+        {(up || down) && !q && (
+          <div className="pa__mv">
+            {up && <Link to={`/precios/${up.product_slug}`} className="pa__m pa__m--up"><small>Más sube</small><b>{up.product_name}</b><strong>▲ {Math.abs(Math.round(up.change * 1000) / 10)}%</strong><span>{money(up.price)} / {unitAbbr(up.unit)}</span></Link>}
+            {down && <Link to={`/precios/${down.product_slug}`} className="pa__m pa__m--down"><small>Más baja</small><b>{down.product_name}</b><strong>▼ {Math.abs(Math.round(down.change * 1000) / 10)}%</strong><span>{money(down.price)} / {unitAbbr(down.unit)}</span></Link>}
+          </div>
+        )}
+        {!rows ? <Loading /> : <p className="pa__count">{list.length} productos</p>}
+        {rows && !list.length && <p className="empty">No hay productos con ese nombre.</p>}
+        <div className="pa__list">
+          {list.map((p) => (
+            <Link key={`${p.product_slug}${p.unit}${p.province}${p.market}${p.source}`} to={`/precios/${p.product_slug}`} className="pa__row">
+              <span className="pa__av">{p.product_name.slice(0, 1)}</span>
+              <span className="pa__n"><b>{p.product_name}</b><small>{unitAbbr(p.unit)}{p.market ? ` · ${p.market}` : ''}</small></span>
+              <span className="pa__p"><strong>{money(p.price)}</strong><Pill change={p.change} /></span>
+            </Link>
+          ))}
+        </div>
+        <p className="pa__foot">¿Eres productor? <Link to="/panel/precio">Reporta el precio de hoy en tu zona</Link>.</p>
+        <AdSlot placement="precios" />
+      </div>
+    </div>
+  )
+}
+
+// Detalle de un producto en la app: precio, histórico por periodo, mínimo y máximo, y mercados
+function ProductPriceApp({ name, main, latest, rows, series }) {
+  const [span, setSpan] = useState(30)
+  const cut = series.slice(-span)
+  const values = cut.map((r) => Number(r.price))
+  const prev = series.length > 1 ? series.at(-2) : null
+  const chg = prev ? (main.price - prev.price) / prev.price : 0
+  const lo = Math.min(...values), hi = Math.max(...values)
+  return (
+    <div className="pa">
+      <Seo title={`Precio de ${name} hoy en Panamá`} />
+      <div className="wrap pa__body pd">
+        <div className="pd__hero">
+          <small>{main.market || main.source} · {fechaCortaP(main.date)}</small>
+          <h1 className="pd__name">{name}</h1>
+          <p className="pd__price">{money(main.price)}<span> / {unitAbbr(main.unit)}</span></p>
+          <div className="pd__sub"><Pill change={chg} /><span>vs. día anterior</span></div>
+          {main.price_min != null && Number(main.price_min) !== Number(main.price_max) && <p className="pd__rng">Rango del día: {money(main.price_min)} – {money(main.price_max)}</p>}
+          {main.origin && <p className="pd__rng">Origen: {main.origin}</p>}
+        </div>
+        {values.length > 1 && (
+          <section className="pd__chart">
+            <div className="pa__chips">{[7, 30, 60].map((n) => <button key={n} className={`chip chip--s ${span === n ? 'is-on' : ''}`} onClick={() => setSpan(n)}>{n} días</button>)}</div>
+            <Sparkline values={values} w={640} h={140} stretch />
+            <div className="pd__mm"><span><small>Mínimo</small><b>{money(lo)}</b></span><span><small>Máximo</small><b>{money(hi)}</b></span></div>
+          </section>
+        )}
+        {latest.length > 1 && <>
+          <h2 className="pa__sec">Por mercado</h2>
+          <div className="pa__list">{latest.map((r) => (
+            <div key={r.market || r.source} className="pa__row pa__row--s"><span className="pa__n"><b>{r.market || r.source}</b><small>{fechaCortaP(r.date)}</small></span><span className="pa__p"><strong>{money(r.price)}</strong></span></div>
+          ))}</div>
+        </>}
+        <h2 className="pa__sec">Historial</h2>
+        <div className="pa__list">{rows.slice(0, 20).map((r, i) => (
+          <div key={i} className="pa__row pa__row--s"><span className="pa__n"><b>{fechaCortaP(r.date)}</b><small>{r.market || r.source}</small></span><span className="pa__p"><strong>{money(r.price)}</strong><small>/ {unitAbbr(r.unit)}</small></span></div>
+        ))}</div>
+        <div className="pd__cta"><Link className="btn btn--accent" to="/publicar">Publicar gratis</Link><Link className="btn btn--ghost" to={`/buscar?q=${encodeURIComponent(name.split(' ')[0])}`}>Buscar productores</Link></div>
+        <AdSlot placement="precios" />
+      </div>
+    </div>
+  )
+}
+
 // ================================ PRECIOS ================================
 export function Prices() {
   const [days, setDays] = useState(30)
@@ -632,6 +731,7 @@ export function Prices() {
   const [order, setOrder] = useState('az')
   const rows = useMemo(() => sortPrices((data || []).filter((p) => !q || norm(p.product_name).includes(norm(q))), order), [data, q, order])
   const last = (data || []).reduce((m, p) => (p.date > m ? p.date : m), '')
+  if (APP_MODE) return <PricesApp markets={markets.data} sel={sel} setMarket={setMarket} data={data} q={q} setQ={setQ} order={order} setOrder={setOrder} last={last} />
   return (
     <div className="wrap section">
       <Seo title="Precios agropecuarios del día en Panamá" description="Precios diarios de Merca Panamá, Mercado de San Felipe y otros mercados de Panamá (fuente IMA), más precios de lechones, ganado y productos del campo." />
@@ -689,6 +789,7 @@ export function ProductPrice() {
   const chg = prev ? (main.price - prev.price) / prev.price : 0
   const values = series.map((r) => Number(r.price))
   const lo = Math.min(...values), hi = Math.max(...values)
+  if (APP_MODE) return <ProductPriceApp name={name} main={main} latest={latest} rows={rows} series={series} />
   return (
     <div className="wrap section">
       <Seo title={`Precio de ${name} hoy en Panamá (${fmtDate(main.date)})`}

@@ -46,3 +46,7 @@ export const timeAgo = (iso) => {
   const n = Math.round(d / 86400)
   return n === 1 ? 'hace 1 día' : `hace ${n} días`
 }
+
+// Unidad abreviada para espacios reducidos: quintal → qq, "saco de 25 libras" → "saco 25 lb"
+const ABBR = { quintal: 'qq', quintales: 'qq', libra: 'lb', libras: 'lb', unidad: 'und', unidades: 'und', docena: 'doc', docenas: 'doc', ciento: 'cto', kilogramo: 'kg', kilo: 'kg', cabeza: 'cab', cabezas: 'cab', galón: 'gal', galon: 'gal' }
+export const unitAbbr = (u) => String(u || '').trim().replace(/\b(saco|bolsa|caja) de (\d+)\s*(libras?|lb)\b/i, '$1 $2 lb').split(/\s+/).map((w) => ABBR[w.toLowerCase()] || w).join(' ')
