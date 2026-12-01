@@ -955,3 +955,34 @@ html.app-mode { overscroll-behavior-y: contain; }
 .notif__txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .notif__txt strong { color: var(--ink); } .notif__txt > span { color: var(--muted); }
 .appcats { padding-top: 6px; }
+
+/* Ajuste a cualquier pantalla: siempre 2 cuadros y 4 categorías completas a la vista */
+.apphome__strips { gap: 10px; padding: 0 16px 4px; scroll-padding: 0 16px; }
+.strip { width: calc((100% - 10px) / 2); max-width: none; min-width: 0; height: 244px; min-height: 0; padding: 12px; gap: 6px; overflow: hidden; }
+.strip__t { font-size: clamp(14px, 4.3vw, 18px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.strip__name { font-size: clamp(14px, 4vw, 16px); }
+.strip__name--2 { min-height: 2.5em; }
+.strip__price { font-size: clamp(19px, 5.6vw, 24px); line-height: 1.1; min-width: 0; }
+.strip__price small { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.strip__chg { font-size: 13.5px; }
+.strip__img { height: clamp(72px, 24vw, 100px); flex: none; }
+.strip__go { font-size: 13.5px; white-space: nowrap; }
+.strip__body { overflow: hidden; }
+.appcats { gap: 4px; padding: 6px 12px 4px; scroll-snap-type: x proximity; scroll-padding: 0 12px; }
+.appcat { width: calc((100% - 12px) / 4); min-width: 0; scroll-snap-align: start; gap: 4px; }
+.appcat__ico, .appcat__ico:has(.catimg) { width: min(64px, 100%); height: auto; aspect-ratio: 1; }
+.appcat__n { font-size: clamp(10.5px, 3.05vw, 13px); line-height: 1.15; letter-spacing: -.1px; max-width: 100%; overflow-wrap: anywhere; min-height: 2.3em; }
+
+/* Hoja para compartir */
+.sheet { position: fixed; inset: 0; z-index: 200; display: flex; align-items: flex-end; }
+.sheet__veil { position: absolute; inset: 0; border: 0; padding: 0; background: rgba(0, 0, 0, .45); }
+.sheet__box { position: relative; width: 100%; background: #fff; border-radius: 22px 22px 0 0; padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); animation: sheetup .22s ease-out; }
+@keyframes sheetup { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+.sheet__grab { display: block; width: 44px; height: 5px; margin: 0 auto 10px; border-radius: 3px; background: #D5DDD3; }
+.sheet__t { margin: 0; font-family: var(--display); font-weight: 700; font-size: 20px; color: var(--green-900); }
+.sheet__s { margin: 2px 0 14px; font-size: 14px; color: #66756C; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 6px; }
+.sheet__opt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0; background: none; border: 0; font: 600 13px var(--body, inherit); color: var(--ink); text-decoration: none; text-align: center; min-width: 0; }
+.sheet__ico { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; }
+.sheet__close { width: 100%; min-height: 48px; margin-top: 14px; border-radius: 999px; }
+.sharewrap--mini .sharewrap__ok { display: none; }

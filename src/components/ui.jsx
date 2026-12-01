@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { APP_MODE } from '../lib/appmode'
 import { Bell } from './Notify'
 import { IcoFacebook, IcoInstagram, IcoTikTok, IcoWhatsApp } from './icons'
@@ -122,24 +123,67 @@ export function Footer() {
 }
 
 // ---------- Tarjetas y piezas ----------
-// Compartir un anuncio: menú nativo del celular; si no existe, copia el enlace
+// Compartir un anuncio. En el celular normal usa el menú del sistema; en la app (que no lo tiene)
+// abre una hoja propia con WhatsApp, Facebook, Telegram, mensaje y copiar enlace.
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true } catch { /* sigue */ }
+  try {
+    const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'
+    document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok
+  } catch { return false }
+}
+
+function ShareSheet({ title, text, url, onClose }) {
+  const [copied, setCopied] = useState(false)
+  const msg = `${text || title}\n${url}`
+  const enc = encodeURIComponent
+  const opts = [
+    ['WhatsApp', `https://wa.me/?text=${enc(msg)}`, '#25D366', 'M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.7-5.2A8.5 8.5 0 1 1 21 12z'],
+    ['Facebook', `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`, '#1877F2', 'M14 8h3V4h-3a4 4 0 0 0-4 4v2H7v4h3v7h4v-7h3l1-4h-4V8z'],
+    ['Telegram', `https://t.me/share/url?url=${enc(url)}&text=${enc(text || title)}`, '#229ED9', 'M22 3L2 11l6 2 2 7 3-4 5 4z'],
+    ['Mensaje', `sms:?&body=${enc(msg)}`, '#0B5D3B', 'M4 5h16v11H8l-4 4z'],
+  ]
+  const copy = async () => { setCopied(await copyText(url)); setTimeout(() => setCopied(false), 2200) }
+  return createPortal(
+    <div className="sheet" role="dialog" aria-modal="true" aria-label="Compartir anuncio">
+      <button type="button" className="sheet__veil" aria-label="Cerrar" onClick={onClose} />
+      <div className="sheet__box">
+        <span className="sheet__grab" aria-hidden="true" />
+        <p className="sheet__t">Compartir anuncio</p>
+        <p className="sheet__s">{title}</p>
+        <div className="sheet__grid">
+          {opts.map(([name, href, color, d]) => (
+            <a key={name} className="sheet__opt" href={href} target="_blank" rel="noopener" onClick={onClose}>
+              <span className="sheet__ico" style={{ background: color }}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg></span>{name}
+            </a>
+          ))}
+          <button type="button" className="sheet__opt" onClick={copy}>
+            <span className="sheet__ico" style={{ background: '#66756C' }}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg></span>{copied ? '¡Copiado!' : 'Copiar enlace'}
+          </button>
+        </div>
+        <button type="button" className="btn btn--ghost sheet__close" onClick={onClose}>Cerrar</button>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
 export function ShareButton({ title, text, url, mini }) {
-  const [done, setDone] = useState(false)
+  const [open, setOpen] = useState(false)
+  const link = () => url || window.location.href
   const go = async (e) => {
     e.preventDefault(); e.stopPropagation()
-    const link = url || window.location.href
-    try {
-      if (navigator.share) { await navigator.share({ title, text, url: link }); return }
-    } catch (err) { if (err?.name === 'AbortError') return }
-    try { await navigator.clipboard.writeText(link); setDone(true); setTimeout(() => setDone(false), 2200) }
-    catch { window.prompt('Copia el enlace:', link) }
+    if (!APP_MODE && navigator.share) {
+      try { await navigator.share({ title, text, url: link() }); return } catch (err) { if (err?.name === 'AbortError') return }
+    }
+    setOpen(true)
   }
   return (
-    <span className={`sharewrap ${mini ? 'sharewrap--mini' : ''}`}>
+    <span className={`sharewrap ${mini ? 'sharewrap--mini' : ''}`} onClick={(e) => e.stopPropagation()}>
       <button type="button" className={mini ? 'fav sharebtn' : 'fav fav--big sharebtn'} aria-label="Compartir anuncio" onClick={go}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="18" cy="18" r="2.5" /><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6" /></svg>
       </button>
-      {done && <span className="sharewrap__ok" role="status">Enlace copiado</span>}
+      {open && <ShareSheet title={title} text={text} url={link()} onClose={() => setOpen(false)} />}
     </span>
   )
 }
