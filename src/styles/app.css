@@ -1042,3 +1042,9 @@ html.app-mode { overscroll-behavior-y: contain; }
 .strip__img { height: clamp(58px, 17vw, 80px); }
 .strip__name--2 { min-height: 2.4em; font-size: clamp(13.5px, 3.8vw, 16px); line-height: 1.2; }
 .strip { gap: 5px; }
+
+/* Destacados: foto grande, solo título y precio */
+.strip--gold .strip__body { gap: 4px; }
+.strip--gold .strip__img { height: auto; flex: 1 1 auto; min-height: 96px; }
+.strip--gold .strip__name--2 { min-height: 0; line-height: 1.15; }
+.strip--gold .strip__price { line-height: 1; }

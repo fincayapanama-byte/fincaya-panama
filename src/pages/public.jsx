@@ -149,7 +149,7 @@ function AppHomeTop({ roots }) {
             <Link to={`/anuncio/${l.slug}`} key={l.slug} className="strip__body strip__fade">
               <span className="strip__img" style={l.images?.[0] ? { backgroundImage: `url(${l.images[0]})` } : undefined}>{isFeat && <b>Destacado</b>}</span>
               <span className="strip__name strip__name--2">{l.title}</span>
-              <span className="strip__price">{money(l.price)}<small> / {unitAbbr(l.unit)}</small></span>
+              <span className="strip__price">{money(l.price)}</span>
             </Link>
           ) : <span className="strip__body strip__empty">{featured.loading ? 'Cargando…' : 'Sin anuncios aún'}</span>}
           <span className="strip__foot"><Dots n={flist.length} i={li} /><Link to="/buscar" className="strip__go">Ver anuncios</Link></span>
