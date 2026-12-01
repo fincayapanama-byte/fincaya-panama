@@ -6,6 +6,7 @@ import { BRAND } from '../lib/config'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { Bell } from './Notify'
+import { APP_MODE, IS_IOS, IS_STANDALONE } from '../lib/appmode'
 
 const RKEY = 'fy_recent_searches'
 const readRecent = () => { try { return JSON.parse(localStorage.getItem(RKEY) || '[]').slice(0, 6) } catch { return [] } }
