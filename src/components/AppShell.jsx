@@ -94,6 +94,32 @@ export function PullRefresh() {
   return <div className={`ptr ${busy ? 'is-busy' : ''}`} style={{ transform: `translate(-50%, ${pull}px)` }} aria-hidden="true"><span className="ptr__i" style={{ transform: `rotate(${pull * 4}deg)` }}>↻</span></div>
 }
 
+// Guía para instalar la app en iPhone (solo en Safari, fuera de la app instalada)
+export function InstallHint() {
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    let dismissed = false
+    try { dismissed = localStorage.getItem('fy_ios_hint') === '1' } catch { /* nada */ }
+    if (IS_IOS && !IS_STANDALONE && !APP_MODE && !dismissed && /Safari/.test(navigator.userAgent) && !/CriOS|FxiOS/.test(navigator.userAgent)) {
+      const t = setTimeout(() => setShow(true), 4000)
+      return () => clearTimeout(t)
+    }
+    return undefined
+  }, [])
+  if (!show) return null
+  const close = () => { setShow(false); try { localStorage.setItem('fy_ios_hint', '1') } catch { /* nada */ } }
+  return (
+    <div className="iosHint" role="dialog" aria-label="Instalar FincaYa en tu iPhone">
+      <img src="/icon-192.png" width="48" height="48" alt="" />
+      <div className="iosHint__t">
+        <strong>Instala FincaYa en tu iPhone</strong>
+        <span>Toca <b>Compartir</b> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M5 12v8h14v-8" /></svg> y luego <b>Añadir a pantalla de inicio</b>.</span>
+      </div>
+      <button type="button" onClick={close} aria-label="Cerrar">×</button>
+    </div>
+  )
+}
+
 // Aviso cuando no hay internet
 export function OfflineBar() {
   const [off, setOff] = useState(typeof navigator !== 'undefined' && navigator.onLine === false)

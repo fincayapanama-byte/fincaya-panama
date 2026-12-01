@@ -1048,3 +1048,21 @@ html.app-mode { overscroll-behavior-y: contain; }
 .strip--gold .strip__img { height: auto; flex: 1 1 auto; min-height: 96px; }
 .strip--gold .strip__name--2 { min-height: 0; line-height: 1.15; }
 .strip--gold .strip__price { line-height: 1; }
+
+/* iPhone: app instalada desde Safari (barra de estado transparente y zonas seguras) */
+html.ios-standalone { --sab: env(safe-area-inset-bottom, 0px); --sat: env(safe-area-inset-top, 0px); }
+html.ios-standalone .appbar { padding-top: calc(var(--sat) + 8px); }
+html.ios-standalone .tabbar { height: calc(64px + var(--sab)); padding-bottom: var(--sab); }
+html.ios-standalone body { padding-bottom: calc(66px + var(--sab)); }
+html.ios-standalone .pubwiz__actions, html.ios-standalone .form__actions { bottom: calc(66px + var(--sab)); }
+html.ios-standalone body:has(.mobilebar) { padding-bottom: 0; }
+html.ios-standalone .mobilebar { padding-bottom: calc(10px + var(--sab)); }
+html.ios-standalone .ptr { top: calc(70px + var(--sat)); }
+
+/* Guía para instalar en iPhone */
+.iosHint { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 90; display: flex; align-items: center; gap: 12px; padding: 12px; background: #fff; border: 2px solid var(--green-900); border-radius: 18px; box-shadow: 0 10px 28px rgba(0, 0, 0, .25); animation: sheetup .25s ease-out; }
+.iosHint img { flex: none; border-radius: 12px; }
+.iosHint__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.35; color: var(--ink); }
+.iosHint__t strong { font-family: var(--display); font-size: 16px; color: var(--green-900); }
+.iosHint__t svg { vertical-align: -3px; color: #0A84FF; }
+.iosHint button { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #F2F6EF; font-size: 24px; line-height: 1; color: #66756C; }

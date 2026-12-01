@@ -173,7 +173,7 @@ export function ShareButton({ title, text, url, mini }) {
   const link = () => url || window.location.href
   const go = async (e) => {
     e.preventDefault(); e.stopPropagation()
-    if (!APP_MODE && navigator.share) {
+    if (!window.Capacitor?.isNativePlatform?.() && navigator.share) {
       try { await navigator.share({ title, text, url: link() }); return } catch (err) { if (err?.name === 'AbortError') return }
     }
     setOpen(true)
