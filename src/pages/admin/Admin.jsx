@@ -70,10 +70,40 @@ function AdminMenu() {
 function AdminAlerts() {
   const { data, reload } = useAsync(() => api.admin.notifySettings(), [])
   const [busy, setBusy] = useState('')
+  const [open, setOpen] = useState(false)
   if (!data?.length) return null
   const toggle = async (s) => {
     setBusy(s.key)
     try { await api.admin.setNotifySetting(s.key, !s.enabled); await reload() } finally { setBusy('') }
+  }
+  if (APP_MODE) {
+    const on = data.filter((x) => x.enabled).length
+    return (
+      <>
+        <button type="button" className="admrow" onClick={() => setOpen(true)}>
+          <span className="admrow__i">🔔</span><span className="admrow__t"><b>Avisos que recibo</b><small>{on} de {data.length} activados</small></span><span className="admrow__go">Ajustar ›</span>
+        </button>
+        {open && (
+          <div className="sheet" role="dialog" aria-label="Avisos que recibo">
+            <button type="button" className="sheet__veil" aria-label="Cerrar" onClick={() => setOpen(false)} />
+            <div className="sheet__box admsheet">
+              <span className="sheet__grab" />
+              <h3 className="sheet__t">Avisos que recibo</h3>
+              <p className="sheet__s" style={{ whiteSpace: 'normal' }}>Aplica a todos los administradores.</p>
+              <div className="admsheet__list">
+                {data.map((x) => (
+                  <label key={x.key} className="swrow">
+                    <span><b>{x.label}</b>{x.description && <small>{x.description}</small>}</span>
+                    <input type="checkbox" className="swi" checked={x.enabled} disabled={busy === x.key} onChange={() => toggle(x)} />
+                  </label>
+                ))}
+              </div>
+              <button type="button" className="btn btn--fill sheet__close" onClick={() => setOpen(false)}>Listo</button>
+            </div>
+          </div>
+        )}
+      </>
+    )
   }
   return (
     <div className="card" style={{ marginBottom: 16 }}>
@@ -96,6 +126,42 @@ function Overview() {
   const K = ({ label, value, to, warn }) => (
     <Link to={to || '#'} className={`kpi ${warn ? 'kpi--warn' : ''}`}><span>{label}</span><strong>{value}</strong></Link>
   )
+  if (APP_MODE) {
+    const todo = [
+      { n: s.pending, t: 'Anuncios por revisar', d: 'Pendientes de aprobación', to: '/admin/anuncios', ok: 'Nada pendiente ✓' },
+      { n: s.unanswered, t: 'Comentarios sin responder', d: `${s.unanswered} de ${s.comments} · redes`, to: '/admin/comentarios', ok: 'Todo respondido ✓' },
+      { n: s.reports, t: 'Reportes abiertos', d: 'Revisa y resuelve', to: '/admin/reportes', ok: 'Todo al día ✓' },
+    ]
+    const ks = [
+      ['👥', s.users, 'Usuarios', '/admin/usuarios'], ['🌾', `${s.farms} (${s.verified})`, 'Fincas verif.', '/admin/fincas'],
+      ['📢', s.approved, 'Publicados', '/admin/anuncios'], ['👁', s.views, 'Visitas'], ['💬', s.contacts, 'WhatsApp'], ['📣', s.posts, 'Posts en redes', '/admin/redes'],
+    ]
+    return (
+      <>
+        <NotifyCard user={user} admin />
+        <div className="admsec">Por atender</div>
+        <div className="admtodo">
+          {todo.map((x) => (
+            <Link key={x.t} to={x.to} className={`admtodo__r ${x.n > 0 ? 'is-warn' : ''}`}>
+              <span className="admtodo__n">{x.n}</span>
+              <span className="admtodo__t"><b>{x.t}</b><small>{x.n > 0 ? x.d : x.ok}</small></span>
+              <span className="admtodo__go" aria-hidden="true">›</span>
+            </Link>
+          ))}
+        </div>
+        <div className="admsec">Resumen</div>
+        <div className="admks">
+          {ks.map(([ic, v, l, to]) => {
+            const C = to ? Link : 'div'
+            return <C key={l} {...(to ? { to } : {})} className="admks__c"><i>{ic}</i><strong>{v}</strong><small>{l}</small></C>
+          })}
+        </div>
+        <AdminAlerts />
+        <AdminMenu />
+        <p className="muted small">Contactos = clics en WhatsApp o Llamar desde un anuncio.</p>
+      </>
+    )
+  }
   return (
     <>
       <NotifyCard user={user} admin />
@@ -408,6 +474,8 @@ function BrandPosts() {
     finally { setUp(false); e.target.value = '' }
   }
   const [mk, setMk] = useState('')
+  const [edit, setEdit] = useState(false)
+  const [tip, setTip] = useState(false)
   // Historial de Merca Panamá; si faltan semanas, lo completa desde el IMA (solo admin)
   const history = async () => {
     let rows = await api.priceHistory({ market: 'Merca Panamá', days: 35 })
@@ -467,6 +535,77 @@ function BrandPosts() {
     setBusy(true); setRes(null)
     try { setRes((await api.admin.publishBrand({ message: text, image_url: img || null, networks })).results) ; hist.reload() }
     catch (err) { setRes({ error: err.message || String(err) }) } finally { setBusy(false) }
+  }
+  if (APP_MODE) {
+    return (
+      <div className="bpa">
+        <div className="bpa__tiles">
+          <button type="button" className="bpa__tile" onClick={makeWeekly} disabled={!!mk}><span>📊 Precios de la semana</span><small>{mk === 'week' ? 'Armando…' : 'Arma imagen y texto'}</small></button>
+          <button type="button" className="bpa__tile" onClick={makeTrend} disabled={!!mk}><span>📈 Tendencia del mes</span><small>{mk === 'month' ? 'Armando…' : 'Con gráfico'}</small></button>
+        </div>
+        <div className="chips">
+          {TEMPLATES.map((t) => <button key={t.name} type="button" className={`chip ${text === t.text ? 'is-on' : ''}`} onClick={() => setText(t.text)}>{t.name}</button>)}
+          <button type="button" className="chip" onClick={() => setTip(true)}>? Consejos</button>
+        </div>
+        <div className="bpa__card bpa__img">
+          <label className="bpa__thumb">
+            {img ? <img src={img} alt="" /> : <span>＋ Foto</span>}
+            <input type="file" accept="image/*" onChange={upload} disabled={up} hidden />
+          </label>
+          <div><b>1 · Imagen</b><small>{up ? 'Subiendo…' : 'Con el marco de FincaYa queda cuadrada 1080×1080.'}</small>
+            <label className="bpa__chk"><input type="checkbox" checked={useFrame} onChange={(e) => setUseFrame(e.target.checked)} /> Usar marco FincaYa</label></div>
+        </div>
+        <div className="bpa__card">
+          <div className="bpa__hd"><b>2 · Texto</b><small>{text.length}/2200</small></div>
+          <p className="bpa__txt">{text}</p>
+          <button type="button" className="bpa__link" onClick={() => setEdit(true)}>Editar texto ›</button>
+        </div>
+        <div className="bpa__hd" style={{ margin: '4px 2px 6px' }}><b>3 · Dónde publicar</b></div>
+        <div className="bpa__nets">
+          {['facebook', 'instagram'].map((n) => (
+            <button key={n} type="button" className={nets[n] ? 'is-on' : ''} onClick={() => setNets({ ...nets, [n]: !nets[n] })}>{n === 'facebook' ? 'Facebook' : 'Instagram'}{nets[n] ? ' ✓' : ''}</button>
+          ))}
+        </div>
+        {res && <div className="notice">{Object.entries(res).map(([k, v]) => <p key={k} style={{ margin: 0 }}><strong>{k}:</strong> {String(v)}</p>)}</div>}
+        <h2 className="h2" style={{ marginTop: 18 }}>Historial</h2>
+        {!hist.data ? <Loading /> : !hist.data.length ? <p className="empty">Aún no hay publicaciones de marca.</p> : (
+          <div className="table-wrap"><table className="table">
+            <tbody>{hist.data.map((b) => (
+              <tr key={b.id}>
+                <td><span className="clamp">{b.message}</span><br /><Ago iso={b.created_at} /></td>
+                <td>{(b.networks || []).map((n) => <span key={n} className={`net net--${n}`} style={{ marginRight: 4 }}>{n}</span>)}</td>
+                <td className="small">{Object.entries(b.results || {}).map(([k, v]) => <div key={k}>{k}: {String(v).startsWith('publicado') ? '✅ ' : '⚠️ '}{String(v).replace(/^publicado ?/, '')}</div>)}</td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        )}
+        <div className="bpa__bar"><button type="button" className="btn btn--fill" disabled={busy || up || !text.trim() || !networks.length} onClick={publish}>{busy ? 'Publicando…' : up ? 'Subiendo imagen…' : 'Publicar ahora'}</button></div>
+        {edit && (
+          <div className="sheet" role="dialog" aria-label="Editar texto">
+            <button type="button" className="sheet__veil" aria-label="Cerrar" onClick={() => setEdit(false)} />
+            <div className="sheet__box bpa__edit">
+              <span className="sheet__grab" />
+              <div className="bpa__hd"><h3 className="sheet__t">Editar texto</h3><small>{text.length}/2200</small></div>
+              <textarea value={text} maxLength={2200} onChange={(e) => setText(e.target.value)} />
+              <button type="button" className="btn btn--fill sheet__close" onClick={() => setEdit(false)}>Listo</button>
+            </div>
+          </div>
+        )}
+        {tip && (
+          <div className="sheet" role="dialog" aria-label="Consejos">
+            <button type="button" className="sheet__veil" aria-label="Cerrar" onClick={() => setTip(false)} />
+            <div className="sheet__box">
+              <span className="sheet__grab" />
+              <h3 className="sheet__t">Consejos</h3>
+              <p style={{ fontSize: 15, lineHeight: 1.5 }}>«Precios de la semana» compara hoy contra hace 7 días (solo cambios de 3 % o más); ideal lunes y jueves.</p>
+              <p style={{ fontSize: 15, lineHeight: 1.5 }}>«Tendencia del mes» muestra con gráfico los 6 productos que más se movieron en 30 días; ideal una vez por semana.</p>
+              <p style={{ fontSize: 15, lineHeight: 1.5 }}>Instagram requiere imagen (se convierte a JPG; ideal 1080×1350).</p>
+              <button type="button" className="btn btn--fill sheet__close" onClick={() => setTip(false)}>Entendido</button>
+            </div>
+          </div>
+        )}
+      </div>
+    )
   }
   return (
     <>

@@ -1066,3 +1066,49 @@ html.ios-standalone .ptr { top: calc(70px + var(--sat)); }
 .iosHint__t strong { font-family: var(--display); font-size: 16px; color: var(--green-900); }
 .iosHint__t svg { vertical-align: -3px; color: #0A84FF; }
 .iosHint button { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #F2F6EF; font-size: 24px; line-height: 1; color: #66756C; }
+
+/* ===== Admin en modo app: panel y publicar en redes ===== */
+.app-mode .admsec { margin: 14px 2px 8px; font-size: 13px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #66756C; }
+.app-mode .admtodo { display: flex; flex-direction: column; gap: 8px; }
+.app-mode .admtodo__r { display: flex; align-items: center; gap: 12px; padding: 12px; background: #fff; border: 1.5px solid #E1E8DF; border-radius: 16px; color: var(--ink); text-decoration: none; }
+.app-mode .admtodo__r.is-warn { background: #FFF4DC; border: 2px solid #E9A23B; }
+.app-mode .admtodo__n { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #D3E6DA; color: var(--green-900); font-weight: 800; font-size: 19px; }
+.app-mode .is-warn .admtodo__n { background: #E9A23B; color: #fff; }
+.app-mode .admtodo__t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.app-mode .admtodo__t b { font-size: 15px; } .app-mode .admtodo__t small { font-size: 13px; color: #66756C; }
+.app-mode .admtodo__go { font-size: 22px; color: #99A59B; }
+.app-mode .admks { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 12px; padding: 0 16px 4px; scrollbar-width: none; }
+.app-mode .admks::-webkit-scrollbar { display: none; }
+.app-mode .admks__c { flex: none; width: 116px; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; background: #fff; border: 1.5px solid #E1E8DF; border-radius: 16px; color: var(--ink); text-decoration: none; }
+.app-mode .admks__c i { font-style: normal; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: #E6F2EA; margin-bottom: 4px; }
+.app-mode .admks__c strong { font-size: 24px; } .app-mode .admks__c small { font-size: 12.5px; color: #66756C; }
+.app-mode .admrow { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px; margin: 4px 0 8px; background: #fff; border: 1.5px solid #E1E8DF; border-radius: 16px; font: inherit; color: var(--ink); text-align: left; }
+.app-mode .admrow__t { flex: 1; display: flex; flex-direction: column; } .app-mode .admrow__t small { color: #66756C; font-size: 13px; }
+.app-mode .admrow__go { color: var(--green-900); font-weight: 800; font-size: 14px; }
+.app-mode .admsheet { max-height: 86vh; overflow-y: auto; }
+.app-mode .swrow { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #EEF1EC; }
+.app-mode .swrow span { flex: 1; display: flex; flex-direction: column; gap: 2px; } .app-mode .swrow small { color: #66756C; font-size: 13px; line-height: 1.35; }
+.app-mode .swi { appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 28px; border-radius: 99px; background: #C9D2C8; position: relative; border: 0; transition: background .15s; }
+.app-mode .swi::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.app-mode .swi:checked { background: var(--green-900); } .app-mode .swi:checked::after { transform: translateX(18px); }
+/* Publicar en redes */
+.app-mode .bpa { padding-bottom: 84px; }
+.app-mode .bpa__tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.app-mode .bpa__tile { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 90px; padding: 12px; border: 0; border-radius: 16px; background: var(--green-900); color: #fff; text-align: left; font: inherit; }
+.app-mode .bpa__tile span { font-weight: 800; font-size: 15px; line-height: 1.2; } .app-mode .bpa__tile small { opacity: .85; font-size: 12.5px; }
+.app-mode .bpa__tile:disabled { opacity: .6; }
+.app-mode .bpa__card { background: #fff; border: 1.5px solid #E1E8DF; border-radius: 16px; padding: 12px; margin-bottom: 10px; }
+.app-mode .bpa__img { display: flex; gap: 12px; align-items: flex-start; }
+.app-mode .bpa__img > div { min-width: 0; display: flex; flex-direction: column; gap: 4px; } .app-mode .bpa__img small { color: #66756C; font-size: 13px; }
+.app-mode .bpa__thumb { flex: none; width: 96px; aspect-ratio: 1/1; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: #E6F2EA; border: 2px dashed #3B8F65; color: var(--green-900); font-weight: 700; font-size: 13px; }
+.app-mode .bpa__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.app-mode .bpa__chk { display: flex; gap: 8px; align-items: center; font-size: 14px; margin-top: 4px; }
+.app-mode .bpa__hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .app-mode .bpa__hd small { color: #8A968C; font-size: 13px; }
+.app-mode .bpa__txt { margin: 6px 0; font-size: 14px; line-height: 1.4; color: #333; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.app-mode .bpa__link { border: 0; background: none; padding: 6px 0; font: 800 14px var(--body, inherit); color: var(--green-900); }
+.app-mode .bpa__nets { display: flex; gap: 8px; }
+.app-mode .bpa__nets button { flex: 1; min-height: 48px; border-radius: 14px; border: 2px solid #CFD8CD; background: #fff; font: 700 15px var(--body, inherit); color: #66756C; }
+.app-mode .bpa__nets button.is-on { border-color: var(--green-900); background: #E6F2EA; color: var(--green-900); }
+.app-mode .bpa__bar { position: fixed; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 40; padding: 10px 16px; background: linear-gradient(rgba(244,241,234,0), #F4F1EA 35%); }
+.app-mode .bpa__bar .btn { width: 100%; min-height: 52px; background: #F28A0F; border-color: #F28A0F; color: #fff; font-weight: 800; font-size: 16px; }
+.app-mode .bpa__edit textarea { width: 100%; height: 52vh; margin-top: 8px; padding: 12px; border: 1.5px solid #CFD8CD; border-radius: 14px; font: 16px/1.45 var(--body, inherit); resize: none; }
