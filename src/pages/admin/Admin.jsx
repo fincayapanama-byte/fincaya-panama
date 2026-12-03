@@ -270,13 +270,33 @@ function Users() {
 
 function Farms() {
   const { data, reload } = useAsync(() => api.admin.farms(), [])
-  const del = async (f) => {
-    const txt = prompt(`Vas a BORRAR la finca "${f.name}" con todos sus anuncios, comentarios y favoritos. No se puede deshacer.\n\nEscribe BORRAR para confirmar:`)
-    if (txt?.trim().toUpperCase() !== 'BORRAR') return
-    try { await api.admin.deleteFarm(f.id); reload() } catch (e) { alert(e.message || String(e)) }
+  const [target, setTarget] = useState(null)
+  const [word, setWord] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const del = (f) => { setTarget(f); setWord(''); setErr('') }
+  const confirmDel = async () => {
+    if (word.trim().toUpperCase() !== 'BORRAR' || busy) return
+    setBusy(true); setErr('')
+    try { await api.admin.deleteFarm(target.id); setTarget(null); reload() } catch (e) { setErr(e.message || String(e)) } finally { setBusy(false) }
   }
   if (!data) return <Loading />
   return (
+    <>
+    {target && (
+      <div className="sheet" role="dialog" aria-label="Borrar finca">
+        <button type="button" className="sheet__veil" aria-label="Cerrar" onClick={() => setTarget(null)} />
+        <div className="sheet__box">
+          <span className="sheet__grab" />
+          <h3 className="sheet__t">¿Borrar «{target.name}»?</h3>
+          <p style={{ fontSize: 15, lineHeight: 1.45 }}>Se borran también todos sus anuncios, comentarios y favoritos. No se puede deshacer.</p>
+          <input value={word} onChange={(e) => setWord(e.target.value)} placeholder="Escribe BORRAR para confirmar" autoCapitalize="characters" style={{ width: '100%', minHeight: 48, fontSize: 16, padding: '0 12px', borderRadius: 12, border: '1.5px solid #CFD8CD' }} />
+          {err && <p className="notice" style={{ marginTop: 10 }}>{err}</p>}
+          <button type="button" className="btn btn--fill sheet__close" style={{ background: '#B3261E', borderColor: '#B3261E' }} disabled={busy || word.trim().toUpperCase() !== 'BORRAR'} onClick={confirmDel}>{busy ? 'Borrando…' : 'Borrar finca'}</button>
+          <button type="button" className="btn btn--ghost sheet__close" onClick={() => setTarget(null)}>Cancelar</button>
+        </div>
+      </div>
+    )}
     <div className="table-wrap"><table className="table">
       <thead><tr><th>Finca</th><th>Ubicación</th><th>Contacto</th><th>Verificación</th><th></th></tr></thead>
       <tbody>{data.map((f) => (
@@ -289,6 +309,7 @@ function Farms() {
         </tr>
       ))}</tbody>
     </table></div>
+    </>
   )
 }
 
