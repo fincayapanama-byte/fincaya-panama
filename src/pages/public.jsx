@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useAsync } from '../lib/useAsync'
-import { BRAND, PROVINCES, money, slugify, unitAbbr, unitShort, waLink } from '../lib/config'
+import { BRAND, PROVINCES, money, slugify, unitAbbr, unitShort, waLink, homePricePick, canastaRank } from '../lib/config'
 import { IcoMap, IcoArrow, IcoChevron, IcoFacebook, IcoGlobe, IcoInstagram, IcoMail, IcoPhone, IcoTikTok, IcoWhatsApp, CatIcon, CatImg, handle } from '../components/icons'
 import { FarmsMap } from '../components/FarmMap'
 import { ACTIVITIES, PROVINCE_CENTER, activity } from '../lib/geo'
@@ -109,9 +109,7 @@ function AppHomeTop({ roots }) {
     const ima = all.filter((p) => p.source === 'IMA' && p.market === 'Merca Panamá')
     const today = ima.reduce((m, p) => (p.date > m ? p.date : m), '')
     const fresh = ima.filter((p) => p.date === today)
-    const FEAT = ['name', 'yuca', 'otoe', 'platano', 'tomate', 'cebolla', 'papa', 'arroz', 'aji', 'zapallo', 'lechon', 'cerdo', 'ganado', 'novillo']
-    const pick = fresh.filter((p) => FEAT.some((f) => p.product_slug.startsWith(f)))
-    return [...all.filter((p) => p.source !== 'IMA'), ...(pick.length ? pick : fresh)].slice(0, 8)
+    return homePricePick(fresh, all.filter((p) => p.source !== 'IMA').slice(0, 2))
   }, [prices.data])
   const flist = useMemo(() => {
     const f = featured.data || []
@@ -134,7 +132,7 @@ function AppHomeTop({ roots }) {
           <span className="strip__t">Precios del día</span>
           {p ? (
             <Link to={`/precios/${p.product_slug}`} key={p.product_slug} className="strip__body strip__fade">
-              <span className="strip__name">{p.product_name}</span>
+              <span className="strip__name">{p.product_name}{canastaRank(p.product_slug) >= 0 && <em className="strip__can">Canasta básica</em>}</span>
               <span className="strip__price">{money(p.price)}<small> / {unitAbbr(p.unit)}</small></span>
               <span className={`strip__chg ${chg > 0 ? 'up' : chg < 0 ? 'down' : ''}`}>{chg > 0 ? '▲' : chg < 0 ? '▼' : '='} {chg ? `${Math.abs(chg)}%` : 'Sin cambio'}</span>
               {p.values?.length > 1 && <span className="strip__spark"><Sparkline values={p.values} w={110} h={30} /></span>}
@@ -192,14 +190,12 @@ export function Home() {
   const homePrices = useMemo(() => {
     const all = prices.data
     if (!all) return null
-    const FEATURED = ['name', 'yuca', 'otoe', 'platano', 'tomate', 'cebolla', 'papa', 'arroz', 'aji', 'zapallo', 'lechon', 'cerdo', 'ganado', 'novillo']
     const ima = all.filter((p) => p.source === 'IMA' && p.market === 'Merca Panamá')
     const today = ima.reduce((m, p) => (p.date > m ? p.date : m), '')
     const fresh = ima.filter((p) => p.date === today)
     if (priceView === 'alza') return sortPrices(fresh.filter((p) => p.change > 0), 'alza').slice(0, 8)
     if (priceView === 'baja') return sortPrices(fresh.filter((p) => p.change < 0), 'baja').slice(0, 8)
-    const own = all.filter((p) => p.source !== 'IMA')
-    return [...own, ...fresh.filter((p) => FEATURED.some((f) => p.product_slug.startsWith(f)))].slice(0, 8)
+    return homePricePick(fresh, all.filter((p) => p.source !== 'IMA').slice(0, 2))
   }, [prices.data, priceView])
   const counts = useAsync(() => api.provinceCounts(), [])
   const roots = (cats.data || []).filter((c) => !c.parent_slug)

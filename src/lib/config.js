@@ -50,3 +50,13 @@ export const timeAgo = (iso) => {
 // Unidad abreviada para espacios reducidos: quintal → qq, "saco de 25 libras" → "saco 25 lb"
 const ABBR = { quintal: 'qq', quintales: 'qq', libra: 'lb', libras: 'lb', unidad: 'und', unidades: 'und', docena: 'doc', docenas: 'doc', ciento: 'cto', kilogramo: 'kg', kilo: 'kg', cabeza: 'cab', cabezas: 'cab', galón: 'gal', galon: 'gal' }
 export const unitAbbr = (u) => String(u || '').trim().replace(/\b(saco|bolsa|caja) de (\d+)\s*(libras?|lb)\b/i, '$1 $2 lb').split(/\s+/).map((w) => ABBR[w.toLowerCase()] || w).join(' ')
+
+// Canasta básica familiar de alimentos de Panamá (MEF): productos del campo, en orden de importancia para el hogar.
+// Se usa para destacar estos precios en el inicio; el listado completo sigue igual al entrar.
+export const CANASTA = ['arroz', 'papa', 'cebolla', 'tomate', 'platano', 'name', 'yuca', 'repollo', 'zanahoria', 'huevo', 'ajo', 'lechuga', 'aji', 'otoe', 'frijol', 'poroto', 'lenteja', 'naranja', 'pina', 'guineo']
+export const canastaRank = (slug) => { const i = CANASTA.findIndex((k) => String(slug || '').startsWith(k)); return i < 0 ? -1 : i }
+export const homePricePick = (fresh, extra = []) => {
+  const can = fresh.filter((p) => canastaRank(p.product_slug) >= 0).sort((a, b) => canastaRank(a.product_slug) - canastaRank(b.product_slug))
+  const seen = new Set(can.map((p) => p.product_slug))
+  return [...can, ...extra.filter((p) => !seen.has(p.product_slug)), ...fresh.filter((p) => !seen.has(p.product_slug))].slice(0, 8)
+}

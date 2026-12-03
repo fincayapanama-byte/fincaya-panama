@@ -1112,3 +1112,6 @@ html.ios-standalone .ptr { top: calc(70px + var(--sat)); }
 .app-mode .bpa__bar { position: fixed; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 40; padding: 10px 16px; background: linear-gradient(rgba(244,241,234,0), #F4F1EA 35%); }
 .app-mode .bpa__bar .btn { width: 100%; min-height: 52px; background: #F28A0F; border-color: #F28A0F; color: #fff; font-weight: 800; font-size: 16px; }
 .app-mode .bpa__edit textarea { width: 100%; height: 52vh; margin-top: 8px; padding: 12px; border: 1.5px solid #CFD8CD; border-radius: 14px; font: 16px/1.45 var(--body, inherit); resize: none; }
+
+/* Etiqueta "Canasta básica" en el cuadro de precios del inicio (app) */
+.strip__can { display: block; width: max-content; max-width: 100%; margin-top: 3px; padding: 2px 8px; border-radius: 99px; background: rgba(255, 255, 255, .22); font: 700 10.5px var(--body, inherit); font-style: normal; letter-spacing: .02em; white-space: nowrap; }
