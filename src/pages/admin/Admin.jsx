@@ -204,6 +204,7 @@ function Listings() {
     setBusyId(l.id)
     try {
       if (patch.status === 'aprobado') await api.admin.repairListingImages(user, l).then((r) => { if (r.fixed) l = { ...l, images: r.images } })
+      if (patch.status === 'aprobado' && !l.images?.length) { alert('Este anuncio no tiene foto, así que no se puede publicar en Facebook e Instagram. Recházalo pidiendo una foto, o pídele al productor que lo edite.'); return }
       const socialImage = patch.status === 'aprobado' ? await socialImageFor(user, l) : undefined
       await api.admin.setListing(l.id, patch, { socialImage }); reload()
     } catch (e) { alert(e.message || String(e)) } finally { setBusyId(null) }

@@ -266,17 +266,19 @@ export function Publish() {
     finally { setUp(false); e.target.value = '' }
   }
   const submit = async (e) => {
-    e.preventDefault(); setBusy(true)
+    e.preventDefault()
+    if (!f.images.length) { setErr('Agrega al menos una foto de tu producto. Sin foto no podemos publicarlo en Facebook e Instagram.'); window.scrollTo(0, 0); return }
+    setBusy(true); setErr('')
     try {
       await api.createListing(user, farm, { ...f, price: f.price === '' ? null : Number(f.price), quantity: f.quantity === '' ? null : Number(f.quantity) })
       nav('/panel?publicado=1')
-    } finally { setBusy(false) }
+    } catch (er) { setErr(er.message || 'No se pudo enviar. Intenta de nuevo.') } finally { setBusy(false) }
   }
   const photos = (
     <>
       <label className={`pubphoto ${up || f.images.length >= 6 ? 'is-off' : ''}`}>
         <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
-        <strong>{up ? 'Subiendo fotos…' : 'Agregar fotos'}</strong>
+        <strong>{up ? 'Subiendo fotos…' : 'Agregar fotos (obligatorio)'}</strong>
         <span>{f.images.length}/6 · Fotos reales y con buena luz venden más</span>
         <input type="file" accept="image/*" multiple onChange={addPhotos} disabled={up || f.images.length >= 6} />
       </label>
@@ -304,7 +306,8 @@ export function Publish() {
 
   if (APP_MODE) {
     const TITLES = ['¿Qué quieres vender?', 'Precio y detalles', 'Descripción y envío']
-    const next = (e) => { e.preventDefault(); if (step === 1 && !f.title.trim()) { setErr('Escribe un título para continuar.'); return } setErr(''); setStep(step + 1); window.scrollTo(0, 0) }
+    const next = (e) => { e.preventDefault(); if (step === 1 && !f.images.length) { setErr('Agrega al menos una foto para continuar. Sin foto no se puede publicar en Facebook e Instagram.'); return }
+      if (step === 1 && !f.title.trim()) { setErr('Escribe un título para continuar.'); return } setErr(''); setStep(step + 1); window.scrollTo(0, 0) }
     return (
       <div className="wrap section pubwiz">
         <Seo title="Publicar producto" noindex />
@@ -334,7 +337,7 @@ export function Publish() {
       <p className="muted">Perfil: <strong>{farm.name}</strong> · {farm.province}. Revisamos cada anuncio antes de publicarlo (normalmente el mismo día).</p>
       <form onSubmit={submit} className="card form-card form form--2">
         {catField}{titleField}{breedField}{qtyField}{priceField}{unitField}{descField}
-        <Field label={`Fotos (${f.images.length}/6)`} hint="Fotos reales y con buena luz venden más.">
+        <Field label={`Fotos (${f.images.length}/6) · obligatoria al menos 1`} hint="Sin foto no se puede publicar en Facebook e Instagram. Fotos reales y con buena luz venden más.">
           <input type="file" accept="image/*" multiple onChange={addPhotos} disabled={up || f.images.length >= 6} />
         </Field>
         {f.images.length > 0 && (
@@ -343,6 +346,7 @@ export function Publish() {
           ))}</div>
         )}
         {confirmBox}
+        {err && <p className="notice" role="alert">{err}</p>}
         <div className="form__actions"><button className="btn btn--accent" disabled={busy || up}>{busy ? 'Enviando…' : 'Enviar a revisión'}</button></div>
       </form>
     </div>
