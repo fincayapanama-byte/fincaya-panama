@@ -88,7 +88,7 @@ ${(l.images || []).map((src) => `<img src="${esc(src)}" alt="${esc(l.title)}">`)
   if (path === '/' || path === '') {
     const [ls, prices, cats] = await Promise.all([
       q('listings?status=eq.aprobado&select=title,slug,price,unit,province&order=created_at.desc&limit=24'),
-      q(`prices?source=eq.IMA&market=eq.${encodeURIComponent('Merca Panamá')}&date=gte.${daysAgo(4)}&select=product_slug,product_name,unit,price,date&order=date.desc&limit=400`),
+      q(`prices?approved=eq.true&source=eq.IMA&market=eq.${encodeURIComponent('Merca Panamá')}&date=gte.${daysAgo(4)}&select=product_slug,product_name,unit,price,date&order=date.desc&limit=400`),
       q('categories?parent_slug=is.null&select=slug,name&order=sort'),
     ])
     const latest = latestBy(prices)

@@ -11,6 +11,8 @@ const cors = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 const json = (b: unknown, status = 200) => Response.json(b, { status, headers: cors })
+// Nunca guardar ni devolver el token de Meta dentro de un mensaje de error
+const errText = (e: unknown) => String((e as Error)?.message ?? e).replace(/access_token=[^&\s)"']+/gi, 'access_token=***').slice(0, 500)
 const money = (n: number | null) => (n == null ? 'Consultar' : `B/. ${Number(n).toFixed(2)}`)
 
 // Instagram no permite enlaces clicables en el texto: cambiamos la URL por "enlace en la bio"
@@ -60,7 +62,7 @@ Deno.serve(async (req) => {
             ? await graph(`${env('META_PAGE_ID')}/photos`, { url: image_url, caption: message })
             : await graph(`${env('META_PAGE_ID')}/feed`, { message, link: env('SITE_URL') })
           results.facebook = `publicado https://facebook.com/${fb.post_id || fb.id}`
-        } catch (e) { results.facebook = `error: ${String(e)}` }
+        } catch (e) { results.facebook = `error: ${errText(e)}` }
       }
       if (networks.includes('instagram')) {
         if (!image_url) results.instagram = 'error: Instagram requiere una imagen'
@@ -76,7 +78,7 @@ Deno.serve(async (req) => {
             const pub = await graph(`${env('META_IG_USER_ID')}/media_publish`, { creation_id: c.id })
             const pl = await (await fetch(`${GRAPH}/${pub.id}?fields=permalink&access_token=${await token()}`)).json()
             results.instagram = `publicado ${pl.permalink || ''}`.trim()
-          } catch (e) { results.instagram = `error: ${String(e)}` }
+          } catch (e) { results.instagram = `error: ${errText(e)}` }
         }
       }
       await db.from('brand_posts').insert({ message, image_url, networks, results, created_by: auth.user.id })
@@ -100,9 +102,13 @@ Deno.serve(async (req) => {
       `\n📲 Contacta directo al productor: ${url}`,
       `\n#FincaYaPanamá #AgroPanamá #ProductoresPanameños #${tag(l.province)} #${tag(l.category?.name)}`,
     ].join('\n')
-    // Imagen con el marco de FincaYa (solo se acepta si viene de nuestro Storage)
-    const framed = typeof body.image_url === 'string' && body.image_url.startsWith(env('SUPABASE_URL')) ? body.image_url : null
-    const image = framed || l.images?.[0]
+    // Solo se publican fotos guardadas en nuestro Storage (bucket "fotos"), nunca un enlace externo
+    const BUCKET = `${env('SUPABASE_URL')}/storage/v1/object/public/fotos/`
+    const nuestra = (u: unknown) => typeof u === 'string' && u.startsWith(BUCKET) && !u.includes('..')
+    const framed = nuestra(body.image_url) ? body.image_url : null
+    const original = l.images?.[0]
+    if (!framed && original && !nuestra(original)) return json({ ok: false, error: 'La foto del anuncio no está en el almacenamiento de FincaYa. Pide al productor que la vuelva a subir.' }, 400)
+    const image = framed || original
     const results: Record<string, unknown> = {}
 
     // Candado: cada anuncio se publica UNA sola vez por red, aunque se pulse varias veces
@@ -123,8 +129,8 @@ Deno.serve(async (req) => {
       await db.from('social_posts').upsert({ listing_id, network: 'facebook', status: 'publicado', external_id: id, permalink: `https://facebook.com/${id}`, error: null }, { onConflict: 'listing_id,network' })
       results.facebook = 'publicado'
     } catch (e) {
-      await db.from('social_posts').upsert({ listing_id, network: 'facebook', status: 'error', error: String(e) }, { onConflict: 'listing_id,network' })
-      results.facebook = String(e)
+      await db.from('social_posts').upsert({ listing_id, network: 'facebook', status: 'error', error: errText(e) }, { onConflict: 'listing_id,network' })
+      results.facebook = errText(e)
     }
 
     // Instagram (requiere imagen JPG pública)
@@ -145,8 +151,8 @@ Deno.serve(async (req) => {
         await db.from('social_posts').upsert({ listing_id, network: 'instagram', status: 'publicado', external_id: pub.id, permalink: pl.permalink || null, error: null }, { onConflict: 'listing_id,network' })
         results.instagram = 'publicado'
       } catch (e) {
-        await db.from('social_posts').upsert({ listing_id, network: 'instagram', status: 'error', error: String(e) }, { onConflict: 'listing_id,network' })
-        results.instagram = String(e)
+        await db.from('social_posts').upsert({ listing_id, network: 'instagram', status: 'error', error: errText(e) }, { onConflict: 'listing_id,network' })
+        results.instagram = errText(e)
       }
     } else {
       results.instagram = 'sin foto: Instagram requiere imagen'
@@ -155,6 +161,6 @@ Deno.serve(async (req) => {
     if (env('INDEXNOW_KEY')) fetch(`https://api.indexnow.org/indexnow?url=${encodeURIComponent(url)}&key=${env('INDEXNOW_KEY')}`).catch(() => {})
     return json({ ok: true, results })
   } catch (e) {
-    return json({ ok: false, error: String(e) }, 500)
+    return json({ ok: false, error: errText(e) }, 500)
   }
 })

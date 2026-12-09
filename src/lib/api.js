@@ -13,6 +13,12 @@ const NATIVE_REDIRECT = 'com.fincayapanama.app://login'
 const isNativeApp = () => { try { return !!window.Capacitor?.isNativePlatform?.() } catch { return false } }
 const nativePlugin = (n) => { try { const c = window.Capacitor; return c?.Plugins?.[n] || c?.registerPlugin?.(n) || null } catch { return null } }
 let oauthListening = false
+// El enlace de regreso solo se acepta si este celular inició "Entrar con Google" hace menos de 10 minutos
+const OAUTH_PENDING = 'fy_oauth_pending'
+const markOAuth = () => { try { localStorage.setItem(OAUTH_PENDING, String(Date.now())) } catch { /* sin almacenamiento */ } }
+const takeOAuth = () => {
+  try { const t = Number(localStorage.getItem(OAUTH_PENDING) || 0); localStorage.removeItem(OAUTH_PENDING); return t > 0 && Date.now() - t < 10 * 60 * 1000 } catch { return false }
+}
 function listenOAuth() {
   if (DEMO || oauthListening || !isNativeApp()) return
   const A = nativePlugin('App'); if (!A) return
@@ -20,6 +26,7 @@ function listenOAuth() {
   A.addListener('appUrlOpen', async (ev) => {
     const url = String(ev?.url || '')
     if (!url.startsWith(NATIVE_REDIRECT)) return
+    if (!takeOAuth()) return // enlace que no viene de un inicio de sesión hecho en este celular
     try { await nativePlugin('Browser')?.close?.() } catch { /* ya cerrado */ }
     const [base, hash = ''] = url.split('#')
     const params = new URLSearchParams([hash, base.split('?')[1] || ''].filter(Boolean).join('&'))
@@ -140,6 +147,7 @@ export const api = {
       if (!B) throw new Error('Esta versión de la app no permite entrar con Google. Actualiza FincaYa desde Google Play o entra con tu correo.')
       const { data, error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: NATIVE_REDIRECT, skipBrowserRedirect: true } })
       if (error) throw error
+      markOAuth()
       await B.open({ url: data.url })
       return
     }
@@ -169,6 +177,16 @@ export const api = {
     if (DEMO) { demoUser = null; try { localStorage.removeItem(SESSION_KEY) } catch { /* */ } emit(null); return }
     // Si es la app nativa, este celular deja de recibir los avisos de la cuenta que sale
     try { const t = localStorage.getItem('fy_fcm_token'); if (t) await supabase.rpc('remove_fcm_token', { p_token: t }) } catch { /* sin almacenamiento o sin red */ }
+    // En el navegador, lo mismo con los avisos web (máximo 5 s para no trabar el cierre de sesión)
+    if (!isNativeApp() && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      const quitarAvisosWeb = async () => {
+        const reg = await navigator.serviceWorker.getRegistration()
+        const sub = await reg?.pushManager?.getSubscription()
+        if (sub) { await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe() }
+      }
+      try { await Promise.race([quitarAvisosWeb(), new Promise((r) => setTimeout(r, 5000))]) } catch { /* sin red */ }
+    }
+    try { localStorage.removeItem('fy_push_user') } catch { /* sin almacenamiento */ }
     await supabase.auth.signOut()
   },
 
@@ -323,6 +341,13 @@ export const api = {
   async saveFarm(user, farm) {
     const { listings: _l, ...clean } = farm
     for (const k of ['name', 'district', 'address', 'instagram', 'tiktok', 'facebook', 'website', 'email']) if (typeof clean[k] === 'string') clean[k] = clean[k].trim()
+    if (clean.website) {
+      const w = /^https?:\/\//i.test(clean.website) ? clean.website : `https://${clean.website}`
+      let valido = false
+      try { const u = new globalThis.URL(w); valido = (u.protocol === 'https:' || u.protocol === 'http:') && u.hostname.includes('.') } catch { valido = false }
+      if (!valido) throw new Error('El sitio web no es válido. Escríbelo así: https://tusitio.com')
+      clean.website = w
+    }
     const row = { ...clean, owner_id: user.id, slug: farm.slug || `${slugify(farm.name)}-${Math.random().toString(36).slice(2, 6)}` }
     if (DEMO) {
       const db = load(); const i = db.farms.findIndex((f) => f.id === farm.id)
