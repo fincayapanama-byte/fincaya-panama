@@ -21,6 +21,20 @@ async function vapid() {
   return k
 }
 
+// Solo la base de datos (disparadores y tareas diarias) conoce este secreto: lo envía en x-notify-secret
+let notifySecret = ''
+async function fromDatabase(req: Request) {
+  if (!notifySecret) {
+    const { data } = await db.from('app_secrets').select('value').eq('key', 'notify_secret').maybeSingle()
+    notifySecret = typeof data?.value === 'string' ? data.value : ''
+  }
+  const got = req.headers.get('x-notify-secret') || ''
+  if (!notifySecret || got.length !== notifySecret.length) return false
+  let diff = 0
+  for (let i = 0; i < got.length; i++) diff |= got.charCodeAt(i) ^ notifySecret.charCodeAt(i)
+  return diff === 0
+}
+
 // Registra la clave del evento; si ya existía, devuelve false (evento repetido)
 async function once(key: string) {
   const { error } = await db.from('notify_log').insert({ key })
@@ -133,6 +147,9 @@ Deno.serve(async (req) => {
       if (!auth?.user) return json({ ok: false, error: 'sin sesión' }, 401)
       return json({ ok: true, ...(await deliver([auth.user.id], { kind: 'test', title: '🔔 Notificaciones activadas', body: 'Así te avisaremos de clientes, comentarios y anuncios.', url: `${SITE}/panel` })) })
     }
+
+    // El resto de eventos solo los puede pedir la base de datos
+    if (!(await fromDatabase(req))) return json({ ok: false, error: 'no autorizado' }, 401)
 
     if (body.event === 'listing_created' || body.event === 'listing_status') {
       const { data: l }: { data: any } = await db.from('listings').select('id,title,slug,status,owner_id,reject_reason,farm:farms(name)').eq('id', body.listing_id).maybeSingle()
