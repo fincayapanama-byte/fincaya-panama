@@ -501,7 +501,7 @@ function MyComments({ user }) {
             <p className="muted small">Responde este comentario directamente en Facebook. <a className="btn btn--sm" href={`https://www.facebook.com/${c.external_comment_id}`} target="_blank" rel="noopener noreferrer">Responder en Facebook</a></p>
           ) : (
             <form className="reply-form" onSubmit={async (e) => { e.preventDefault(); setReplyErr(''); setSending(c.id); try { await api.replyComment(c.id, draft[c.id]); reload() } catch (er) { setReplyErr(er.message || 'No se pudo enviar la respuesta.') } finally { setSending('') } }}>
-              <input required placeholder="Escribe tu respuesta…" value={draft[c.id] || ''} onChange={(e) => setDraft({ ...draft, [c.id]: e.target.value })} />
+              <textarea required rows="2" aria-label="Tu respuesta" placeholder="Escribe tu respuesta…" value={draft[c.id] || ''} onChange={(e) => setDraft({ ...draft, [c.id]: e.target.value })} />
               <button className="btn btn--fill btn--sm" disabled={sending === c.id}>{sending === c.id ? 'Enviando…' : 'Responder'}</button>
             </form>
           )}

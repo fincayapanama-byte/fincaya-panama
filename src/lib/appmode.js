@@ -33,3 +33,25 @@ if (APP_MODE) {
     })
   } catch { /* sin plugin: Android usa su comportamiento normal */ }
 }
+
+// Teclado abierto: marca la página con "kb-open" (el CSS oculta las barras fijas) y deja a la vista el campo activo.
+// Se detecta porque hay un campo de texto activo y la pantalla visible perdió altura.
+if (APP_MODE) {
+  const vv = window.visualViewport
+  const isText = (el) => !!el && (el.tagName === 'TEXTAREA' || el.isContentEditable
+    || (el.tagName === 'INPUT' && !/^(checkbox|radio|file|button|submit|reset|range|color|image)$/.test(el.type)))
+  const height = () => Math.round(vv ? vv.height * vv.scale : window.innerHeight)
+  let width = window.innerWidth
+  let full = height()
+  const update = () => {
+    const h = height()
+    if (window.innerWidth !== width) { width = window.innerWidth; full = h } // se giró el celular
+    full = Math.max(full, h)
+    const el = document.activeElement
+    const open = isText(el) && full - h > 120
+    document.documentElement.classList.toggle('kb-open', open)
+    if (open) requestAnimationFrame(() => el.scrollIntoView({ block: 'center' }))
+  }
+  ;(vv || window).addEventListener('resize', update)
+  document.addEventListener('focusin', update)
+}

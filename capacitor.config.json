@@ -7,6 +7,11 @@
     "cleartext": false,
     "allowNavigation": ["fincayapanama.com", "*.fincayapanama.com"]
   },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable"
+    }
+  },
   "android": {
     "allowMixedContent": false
   }

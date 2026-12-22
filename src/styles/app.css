@@ -227,7 +227,14 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--green-2); o
 .comment { padding: 14px 16px; }
 .comment p { margin: 4px 0; }
 .reply { background: #eef5ef; border-radius: 10px; padding: 8px 10px; font-size: 14px; }
-.reply-form { display: flex; gap: 8px; margin-top: 8px; }
+.reply-form { display: flex; align-items: flex-end; gap: 8px; margin-top: 8px; }
+.reply-form textarea { flex: 1; min-height: 68px; max-height: 200px; line-height: 1.4; resize: none; field-sizing: content; }
+.reply-form .btn { flex: none; }
+@media (max-width: 600px) {
+  .reply-form { flex-direction: column; align-items: stretch; }
+  .reply-form textarea { flex: none; }
+  .reply-form .btn { min-height: 46px; }
+}
 
 /* Footer */
 .ftr { margin-top: 64px; background: var(--green-900); color: #e8efe9; padding: 40px 0 20px; }
@@ -1115,3 +1122,9 @@ html.ios-standalone .ptr { top: calc(70px + var(--sat)); }
 
 /* Etiqueta "Canasta básica" en el cuadro de precios del inicio (app) */
 .strip__can { display: block; width: max-content; max-width: 100%; margin-top: 3px; padding: 2px 8px; border-radius: 99px; background: rgba(255, 255, 255, .22); font: 700 10.5px var(--body, inherit); font-style: normal; letter-spacing: .02em; white-space: nowrap; }
+
+/* Teclado abierto (app): se quitan las barras fijas para que no tapen el campo donde se escribe (ver lib/appmode.js) */
+html.app-mode.kb-open .tabbar, html.app-mode.kb-open .mobilebar { display: none; }
+html.app-mode.kb-open body { padding-bottom: 0; }
+html.app-mode.kb-open .appbar:not(:focus-within) { position: static; }
+html.app-mode.kb-open .form__actions, html.app-mode.kb-open .pubwiz__actions, html.app-mode.kb-open .bpa__bar { position: static; }
