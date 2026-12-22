@@ -87,6 +87,23 @@ export function Header() {
   )
 }
 
+// Versión instalada de la app de Android (ej. "Versión 2.0.8 (108)"). La informa el propio celular; en la web no se muestra.
+function AppVersion() {
+  const [v, setV] = useState(null)
+  useEffect(() => {
+    let alive = true
+    try {
+      const C = window.Capacitor
+      if (!C?.isNativePlatform?.()) return undefined
+      const A = C.Plugins?.App || C.registerPlugin?.('App')
+      A?.getInfo?.()?.then((i) => { if (alive && i?.version) setV(i) })?.catch(() => {})
+    } catch { /* sin plugin: no se muestra */ }
+    return () => { alive = false }
+  }, [])
+  if (!v) return null
+  return <p className="wrap muted ftr__copy">Versión {v.version}{v.build ? ` (${v.build})` : ''}</p>
+}
+
 export function Footer() {
   return (
     <footer className="ftr">
@@ -118,6 +135,7 @@ export function Footer() {
         </div>
       </div>
       <p className="wrap muted ftr__copy">© {new Date().getFullYear()} {BRAND.name}. Los anuncios son responsabilidad de quien los publica. Los precios publicados son de referencia.</p>
+      <AppVersion />
     </footer>
   )
 }
