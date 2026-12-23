@@ -13,6 +13,29 @@ const NATIVE_REDIRECT = 'com.fincayapanama.app://login'
 const isNativeApp = () => { try { return !!window.Capacitor?.isNativePlatform?.() } catch { return false } }
 const nativePlugin = (n) => { try { const c = window.Capacitor; return c?.Plugins?.[n] || c?.registerPlugin?.(n) || null } catch { return null } }
 let oauthListening = false
+// Cliente aparte solo para este acceso, con flujo PKCE: el enlace de regreso trae un código de un solo uso en vez de
+// la sesión, y ese código solo sirve junto con la clave que se queda guardada en este celular.
+// El cliente principal sigue igual para que los enlaces de los correos abran en cualquier navegador.
+let googleClient = null
+function googleAuth() {
+  if (!googleClient) {
+    const mem = {}
+    const esClave = (k) => k.includes('code-verifier') // lo único que debe sobrevivir si Android cierra la app mientras se elige la cuenta
+    googleClient = createClient(URL, KEY, {
+      auth: {
+        flowType: 'pkce', storageKey: 'fy-google', autoRefreshToken: false, detectSessionInUrl: false,
+        storage: {
+          getItem: (k) => (esClave(k) ? localStorage.getItem(k) : mem[k] ?? null),
+          setItem: (k, v) => { if (esClave(k)) localStorage.setItem(k, v); else mem[k] = v },
+          removeItem: (k) => { if (esClave(k)) localStorage.removeItem(k); else delete mem[k] },
+        },
+      },
+    })
+  }
+  return googleClient.auth
+}
+// Las claves ya usadas (o de intentos a medias) no se quedan en el celular
+const borrarClavesGoogle = () => { try { Object.keys(localStorage).filter((k) => k.startsWith('fy-google')).forEach((k) => localStorage.removeItem(k)) } catch { /* sin almacenamiento */ } }
 // El enlace de regreso solo se acepta si este celular inició "Entrar con Google" hace menos de 10 minutos
 const OAUTH_PENDING = 'fy_oauth_pending'
 const markOAuth = () => { try { localStorage.setItem(OAUTH_PENDING, String(Date.now())) } catch { /* sin almacenamiento */ } }
@@ -28,15 +51,18 @@ function listenOAuth() {
     if (!url.startsWith(NATIVE_REDIRECT)) return
     if (!takeOAuth()) return // enlace que no viene de un inicio de sesión hecho en este celular
     try { await nativePlugin('Browser')?.close?.() } catch { /* ya cerrado */ }
-    const [base, hash = ''] = url.split('#')
-    const params = new URLSearchParams([hash, base.split('?')[1] || ''].filter(Boolean).join('&'))
-    const code = params.get('code'); const at = params.get('access_token'); const rt = params.get('refresh_token')
+    // Solo se acepta el código de un solo uso; un enlace que traiga la sesión directamente se ignora
+    const code = new URLSearchParams(url.split('#')[0].split('?')[1] || '').get('code')
+    if (!code) return
     try {
-      if (code) await supabase.auth.exchangeCodeForSession(code)
-      else if (at && rt) await supabase.auth.setSession({ access_token: at, refresh_token: rt })
-      else return
+      const { data, error } = await googleAuth().exchangeCodeForSession(code)
+      if (error) throw error
+      const { access_token, refresh_token } = data.session
+      const res = await supabase.auth.setSession({ access_token, refresh_token })
+      if (res.error) throw res.error
+      borrarClavesGoogle()
       window.location.assign('/panel')
-    } catch { /* si falla, la persona puede intentar de nuevo */ }
+    } catch { borrarClavesGoogle() /* si falla, la persona puede intentar de nuevo */ }
   })
 }
 if (typeof window !== 'undefined') listenOAuth()
@@ -145,7 +171,7 @@ export const api = {
       listenOAuth()
       const B = nativePlugin('Browser')
       if (!B) throw new Error('Esta versión de la app no permite entrar con Google. Actualiza FincaYa desde Google Play o entra con tu correo.')
-      const { data, error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: NATIVE_REDIRECT, skipBrowserRedirect: true } })
+      const { data, error } = await googleAuth().signInWithOAuth({ provider: 'google', options: { redirectTo: NATIVE_REDIRECT, skipBrowserRedirect: true } })
       if (error) throw error
       markOAuth()
       await B.open({ url: data.url })
