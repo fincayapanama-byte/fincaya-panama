@@ -50,7 +50,7 @@ export function Login() {
         <form onSubmit={submit} className="form">
           {mode === 'registro' && <>
             <Field label="Nombre completo"><input required value={f.full_name} onChange={set('full_name')} /></Field>
-            <Field label="WhatsApp" hint="Ej. 6291-3387. Aquí te avisamos de comentarios y clientes."><input required value={f.phone} onChange={set('phone')} inputMode="tel" /></Field>
+            <Field label="WhatsApp" hint="Ej. 6000-0000. Aquí te avisamos de comentarios y clientes."><input required value={f.phone} onChange={set('phone')} inputMode="tel" /></Field>
           </>}
           <Field label="Correo"><input type="email" required value={f.email} onChange={set('email')} /></Field>
           {!DEMO && mode !== 'olvido' && <Field label="Contraseña"><input type="password" required minLength={8} value={f.password} onChange={set('password')} /></Field>}
@@ -121,7 +121,7 @@ export function ResetPassword() {
 
 // ================================ FINCA (formulario) ================================
 function FarmForm({ user, farm, onSaved }) {
-  const [f, setF] = useState(farm || { activities: [], show_on_map: true, name: '', province: 'Coclé', district: '', address: '', whatsapp: user.whatsapp || '', phone: '', email: user.email || '', instagram: '', tiktok: '', facebook: '', website: '', description: '' })
+  const [f, setF] = useState(farm || { activities: [], show_on_map: true, name: '', province: '', district: '', address: '', whatsapp: user.whatsapp || '', phone: '', email: user.email || '', instagram: '', tiktok: '', facebook: '', website: '', description: '' })
   const [busy, setBusy] = useState(false)
   const [up, setUp] = useState('')
   const [err, setErr] = useState('')
@@ -165,9 +165,9 @@ function FarmForm({ user, farm, onSaved }) {
         </label>
       </div>
       <Field label="Nombre de la finca, productor o vendedor"><input required value={f.name} onChange={set('name')} /></Field>
-      <Field label="Provincia"><select value={f.province} onChange={set('province')}>{PROVINCES.map((p) => <option key={p}>{p}</option>)}</select></Field>
+      <Field label="Provincia"><select required value={f.province} onChange={set('province')}><option value="" disabled>Elige tu provincia</option>{PROVINCES.map((p) => <option key={p}>{p}</option>)}</select></Field>
       <Field label="Distrito"><input value={f.district || ''} onChange={set('district')} /></Field>
-      <Field label="Referencia de ubicación (opcional)" hint="Ubicación aproximada. La dirección exacta nunca es obligatoria."><input value={f.address || ''} onChange={set('address')} placeholder="Vía a Las Minas, Santa Cruz" /></Field>
+      <Field label="Referencia de ubicación (opcional)" hint="Ubicación aproximada. La dirección exacta nunca es obligatoria."><input value={f.address || ''} onChange={set('address')} placeholder="Cerca de la escuela, entrada principal…" /></Field>
       <Field label="WhatsApp" hint="Los clientes te escriben aquí."><input required value={f.whatsapp || ''} onChange={set('whatsapp')} inputMode="tel" /></Field>
       <Field label="Teléfono (opcional)"><input value={f.phone || ''} onChange={set('phone')} /></Field>
       <Field label="Instagram (usuario)"><input value={f.instagram || ''} onChange={set('instagram')} /></Field>
@@ -205,7 +205,7 @@ function FarmForm({ user, farm, onSaved }) {
 
 // Registro corto: solo lo necesario para empezar a publicar. El resto se completa después en "Mi perfil".
 function QuickFarm({ user, onSaved }) {
-  const [f, setF] = useState({ name: '', province: 'Coclé', whatsapp: user.whatsapp || user.phone || '' })
+  const [f, setF] = useState({ name: '', province: '', whatsapp: user.whatsapp || user.phone || '' })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
@@ -219,8 +219,8 @@ function QuickFarm({ user, onSaved }) {
   return (
     <form onSubmit={submit} className="form">
       <Field label="Nombre de tu finca o negocio" hint="Si no tienes, pon tu nombre."><input required value={f.name} onChange={set('name')} /></Field>
-      <Field label="Provincia"><select value={f.province} onChange={set('province')}>{PROVINCES.map((p) => <option key={p}>{p}</option>)}</select></Field>
-      <Field label="WhatsApp" hint="Ej. 6291-3387. Aquí te escriben los clientes y te avisamos de comentarios."><input required value={f.whatsapp} onChange={set('whatsapp')} inputMode="tel" /></Field>
+      <Field label="Provincia"><select required value={f.province} onChange={set('province')}><option value="" disabled>Elige tu provincia</option>{PROVINCES.map((p) => <option key={p}>{p}</option>)}</select></Field>
+      <Field label="WhatsApp" hint="Ej. 6000-0000. Aquí te escriben los clientes y te avisamos de comentarios."><input required value={f.whatsapp} onChange={set('whatsapp')} inputMode="tel" /></Field>
       {err && <p className="notice">{err}</p>}
       <button className="btn btn--fill btn--block" disabled={busy}>{busy ? 'Guardando…' : 'Listo, empezar a publicar'}</button>
     </form>
@@ -531,7 +531,7 @@ function Favorites({ user }) {
 }
 
 function ReportPrice({ user }) {
-  const [f, setF] = useState({ product_slug: '', product_name: '', unit: 'libra', price: '', province: 'Coclé', market: '' })
+  const [f, setF] = useState({ product_slug: '', product_name: '', unit: 'libra', price: '', province: '', market: '' })
   const [done, setDone] = useState(false)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   useEffect(() => { if (done) { const t = setTimeout(() => setDone(false), 4000); return () => clearTimeout(t) } }, [done])
@@ -546,7 +546,7 @@ function ReportPrice({ user }) {
         <Field label="Producto"><input required value={f.product_name} onChange={set('product_name')} placeholder="Cerdo en pie, novillo, ñame…" /></Field>
         <Field label="Precio (B/.)"><input required type="number" step="0.01" min="0" value={f.price} onChange={set('price')} /></Field>
         <Field label="Unidad"><select value={f.unit} onChange={set('unit')}>{UNITS.map((u) => <option key={u}>{u}</option>)}</select></Field>
-        <Field label="Provincia"><select value={f.province} onChange={set('province')}>{PROVINCES.map((p) => <option key={p}>{p}</option>)}</select></Field>
+        <Field label="Provincia"><select required value={f.province} onChange={set('province')}><option value="" disabled>Elige tu provincia</option>{PROVINCES.map((p) => <option key={p}>{p}</option>)}</select></Field>
         <Field label="Lugar (opcional)"><input value={f.market} onChange={set('market')} placeholder="Subasta de…, Merca Panamá, en finca" /></Field>
         <div className="form__actions"><button className="btn btn--fill">Enviar precio</button></div>
       </form>
