@@ -34,7 +34,7 @@ export const slugify = (s) =>
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70)
 
 export const money = (n) =>
-  n == null ? 'Consultar' : `B/. ${Number(n).toLocaleString('es-PA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  n == null || Number(n) === 0 ? 'Consultar' : `B/. ${Number(n).toLocaleString('es-PA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 export const waLink = (number, text) =>
   `https://wa.me/${String(number || '').replace(/\D/g, '')}?text=${encodeURIComponent(text || '')}`

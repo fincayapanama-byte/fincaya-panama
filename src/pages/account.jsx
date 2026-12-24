@@ -32,7 +32,7 @@ export function Login() {
   }
   return (
     <div className="wrap section narrow">
-      <Seo title={mode === 'registro' ? 'Crear cuenta' : 'Entrar'} />
+      <Seo title={mode === 'registro' ? 'Crear cuenta' : 'Entrar'} noindex />
       <div className="card form-card">
         <div className="tabs">
           <button className={mode === 'entrar' ? 'is-on' : ''} onClick={() => setMode('entrar')}>Entrar</button>
@@ -121,7 +121,7 @@ export function ResetPassword() {
 
 // ================================ FINCA (formulario) ================================
 function FarmForm({ user, farm, onSaved }) {
-  const [f, setF] = useState(farm || { activities: [], show_on_map: true, name: '', province: '', district: '', address: '', whatsapp: user.whatsapp || '', phone: '', email: user.email || '', instagram: '', tiktok: '', facebook: '', website: '', description: '' })
+  const [f, setF] = useState(farm || { activities: [], show_on_map: true, name: '', province: '', district: '', address: '', whatsapp: user.whatsapp || '', phone: '', instagram: '', tiktok: '', facebook: '', website: '', description: '' })
   const [busy, setBusy] = useState(false)
   const [up, setUp] = useState('')
   const [err, setErr] = useState('')
@@ -213,7 +213,7 @@ function QuickFarm({ user, onSaved }) {
     e.preventDefault(); setBusy(true); setErr('')
     try {
       const whatsapp = (f.whatsapp || '').replace(/\D/g, '').replace(/^(\d{8})$/, '507$1')
-      onSaved(await api.saveFarm(user, { activities: [], show_on_map: true, name: f.name, province: f.province, whatsapp, email: user.email || '' }))
+      onSaved(await api.saveFarm(user, { activities: [], show_on_map: true, name: f.name, province: f.province, whatsapp }))
     } catch (er) { setErr(er.message || 'No se pudo guardar. Intenta de nuevo.') } finally { setBusy(false) }
   }
   return (

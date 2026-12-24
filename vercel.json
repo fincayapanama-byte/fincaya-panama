@@ -87,6 +87,15 @@
   ],
   "headers": [
     {
+      "source": "/(buscar|entrar)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
       "source": "/(.well-known/assetlinks.json|assetlinks.json)",
       "headers": [
         {

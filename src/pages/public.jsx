@@ -5,7 +5,7 @@ import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useAsync } from '../lib/useAsync'
 import { BRAND, PROVINCES, money, slugify, unitAbbr, unitShort, waLink, homePricePick, canastaRank } from '../lib/config'
-import { IcoMap, IcoArrow, IcoChevron, IcoFacebook, IcoGlobe, IcoInstagram, IcoMail, IcoPhone, IcoTikTok, IcoWhatsApp, CatIcon, CatImg, handle } from '../components/icons'
+import { IcoMap, IcoArrow, IcoChevron, IcoFacebook, IcoGlobe, IcoInstagram, IcoPhone, IcoTikTok, IcoWhatsApp, CatIcon, CatImg, handle } from '../components/icons'
 import { FarmsMap } from '../components/FarmMap'
 import { ACTIVITIES, PROVINCE_CENTER, activity } from '../lib/geo'
 import TrendGrid from '../components/TrendGrid'
@@ -432,7 +432,7 @@ export function ListingPage() {
   const jsonld = {
     '@context': 'https://schema.org', '@type': 'Product', name: l.title, description: l.description, image: l.images,
     category: l.category?.name, ...(l.breed && { additionalProperty: { '@type': 'PropertyValue', name: 'Raza', value: l.breed } }),
-    offers: { '@type': 'Offer', priceCurrency: 'USD', ...(l.price != null && { price: l.price }), availability: 'https://schema.org/InStock',
+    offers: { '@type': 'Offer', priceCurrency: 'USD', ...(Number(l.price) > 0 && { price: l.price }), availability: 'https://schema.org/InStock',
       areaServed: l.province, seller: { '@type': 'LocalBusiness', name: f.name, address: { '@type': 'PostalAddress', addressLocality: l.district, addressRegion: l.province, addressCountry: 'PA' } } },
   }
   return (
@@ -501,14 +501,14 @@ export function FarmPage() {
   if (!f) return <NotFound />
   const jsonld = {
     '@context': 'https://schema.org', '@type': 'LocalBusiness', name: f.name, description: f.description, url: `${BRAND.url}/finca/${f.slug}`,
-    telephone: f.phone, email: f.email, image: f.cover_url, logo: f.logo_url,
+    telephone: f.phone, image: f.cover_url, logo: f.logo_url,
     address: { '@type': 'PostalAddress', streetAddress: f.address, addressLocality: f.district, addressRegion: f.province, addressCountry: 'PA' },
-    ...(f.lat && { geo: { '@type': 'GeoCoordinates', latitude: f.lat, longitude: f.lng } }),
+    ...(f.lat && f.show_on_map !== false && { geo: { '@type': 'GeoCoordinates', latitude: f.lat, longitude: f.lng } }),
     sameAs: [f.website, f.instagram && `https://instagram.com/${f.instagram}`, f.tiktok && `https://tiktok.com/@${f.tiktok}`, f.facebook && `https://facebook.com/${f.facebook}`].filter(Boolean),
   }
   return (
     <>
-      <Seo title={`${f.name} — ${f.district ? `${f.district}, ` : ''}${f.province}`} description={(f.description || '').slice(0, 158)} jsonld={jsonld} />
+      <Seo title={`${f.name} — ${f.district ? `${f.district}, ` : ''}${f.province}`} description={(f.description || '').slice(0, 158)} jsonld={jsonld} noindex={!(f.description || '').trim() && !f.listings.length} />
       <section className="farmhero" style={f.cover_url ? { backgroundImage: `linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.65)),url(${f.cover_url})` } : undefined}>
         <div className="wrap">
           {f.logo_url && <img className="farmhero__logo" src={f.logo_url} alt={`Logo de ${f.name}`} />}
@@ -532,7 +532,6 @@ export function FarmPage() {
             {f.facebook && <a className="social__btn social__btn--fb" href={`https://facebook.com/${handle(f.facebook)}`} target="_blank" rel="noopener" aria-label="Facebook" title="Facebook"><IcoFacebook /></a>}
             {f.tiktok && <a className="social__btn social__btn--tt" href={`https://tiktok.com/@${handle(f.tiktok)}`} target="_blank" rel="noopener" aria-label="TikTok" title={`TikTok @${handle(f.tiktok)}`}><IcoTikTok /></a>}
             {f.website && <a className="social__btn" href={f.website} target="_blank" rel="noopener" aria-label="Sitio web" title="Sitio web"><IcoGlobe /></a>}
-            {f.email && <a className="social__btn" href={`mailto:${f.email}`} aria-label="Correo" title={f.email}><IcoMail /></a>}
           </div>
           {f.lat && <>
             <iframe title={`Mapa de ${f.name}`} className="map" loading="lazy" src={`https://www.google.com/maps?q=${f.lat},${f.lng}&z=13&output=embed`} />

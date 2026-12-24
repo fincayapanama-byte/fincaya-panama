@@ -2,10 +2,12 @@
 // Las personas reciben la app React normal; los bots reciben esta página (ver vercel.json).
 import { q, esc, SITE, BRAND, slugify, PROV_BY_SLUG } from './_db.js'
 
-const money = (n) => (n == null ? 'Consultar' : `B/. ${Number(n).toFixed(2)}`)
+// 0 cuenta como "sin precio": algunos productores ponen 0 en vez de dejarlo vacío
+const money = (n) => (n == null || Number(n) === 0 ? 'Consultar' : `B/. ${Number(n).toFixed(2)}`)
 const daysAgo = (n) => new Date(Date.now() - 5 * 3600e3 - n * 864e5).toISOString().slice(0, 10)
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 const fmtDate = (d) => { if (!d) return ''; const [y, m, dd] = String(d).slice(0, 10).split('-').map(Number); return `${dd} de ${MESES[m - 1]} de ${y}` }
+const saleTitle = (name) => (/en venta$/i.test(name) ? name : `${name} en venta`)
 const unitWord = (u) => (String(u || '').split(' ')[0] || 'kilo')
 // Último registro por clave (las filas vienen ordenadas por fecha descendente)
 const latestBy = (rows, key = (x) => x.product_slug) => { const seen = new Set(); return rows.filter((r) => { const k = key(r); if (seen.has(k)) return false; seen.add(k); return true }) }
@@ -46,18 +48,18 @@ export default async function handler(req, res) {
       const f = l.farm || {}
       const where = [l.district, l.province].filter(Boolean).join(', ')
       const title = `${l.title} en ${where}`
-      const description = `${l.title}: ${money(l.price)} por ${l.unit}. ${l.description || ''}`.slice(0, 158)
+      const description = `${l.title}: ${Number(l.price) ? `${money(l.price)} por ${l.unit}` : 'precio a consultar'}. ${l.description || ''}`.slice(0, 158)
       const posted = (l.approved_at || l.created_at || '').slice(0, 10)
       html = page({
         title, description, image: l.images?.[0], url: `${SITE}/anuncio/${l.slug}`,
         crumbs: [['Inicio', `${SITE}/`], ...(l.category?.name ? [[l.category.name, `${SITE}/c/${l.category_slug}`]] : []), [l.title, `${SITE}/anuncio/${l.slug}`]],
         jsonld: { '@context': 'https://schema.org', '@type': 'Product', name: l.title, description: l.description, image: l.images, category: l.category?.name,
           ...(l.breed && { additionalProperty: { '@type': 'PropertyValue', name: 'Raza', value: l.breed } }),
-          offers: { '@type': 'Offer', priceCurrency: 'USD', ...(l.price != null && { price: l.price }), availability: 'https://schema.org/InStock', url: `${SITE}/anuncio/${l.slug}`,
+          offers: { '@type': 'Offer', priceCurrency: 'USD', ...(Number(l.price) > 0 && { price: l.price }), availability: 'https://schema.org/InStock', url: `${SITE}/anuncio/${l.slug}`,
             ...(l.expires_at && { priceValidUntil: String(l.expires_at).slice(0, 10) }),
             seller: { '@type': 'LocalBusiness', name: f.name, url: `${SITE}/finca/${f.slug}`, telephone: f.phone,
               address: { '@type': 'PostalAddress', addressLocality: l.district, addressRegion: l.province, addressCountry: 'PA' } } } },
-        body: `<h1>${esc(title)}</h1><p><strong>${money(l.price)}</strong> por ${esc(l.unit)}${l.quantity ? ` · ${l.quantity} disponibles` : ''}</p>
+        body: `<h1>${esc(title)}</h1><p><strong>${Number(l.price) ? `${money(l.price)}</strong> por ${esc(l.unit)}` : 'Precio a consultar</strong>'}${l.quantity ? ` · ${l.quantity} disponibles` : ''}</p>
 <p>Categoría: ${esc(l.category?.name)}${l.breed ? ` · Raza: ${esc(l.breed)}` : ''}</p><p>${esc(l.description)}</p>
 <p>Vende: <a href="${SITE}/finca/${esc(f.slug)}">${esc(f.name)}</a>, ${esc(where)}. WhatsApp: ${esc(f.whatsapp)}</p>
 ${posted ? `<p>Publicado el ${esc(fmtDate(posted))}.</p>` : ''}
@@ -70,13 +72,15 @@ ${(l.images || []).map((src) => `<img src="${esc(src)}" alt="${esc(l.title)}">`)
     const [f] = await q(`farms?slug=eq.${encodeURIComponent(slug)}&select=*`)
     if (f) {
       const ls = await q(`listings?farm_id=eq.${f.id}&status=eq.aprobado&select=title,slug,price,unit&order=created_at.desc`)
-      const where = [f.district, f.province].filter(Boolean).join(', ')
+      const where = [f.district, f.province].map((x) => (x || '').trim()).filter(Boolean).join(', ')
       html = page({
         title: `${f.name} — ${where}`, description: (f.description || `Finca en ${where}, Panamá.`).slice(0, 158), image: f.cover_url, url: `${SITE}/finca/${f.slug}`,
+        // Sin descripción ni anuncios no hay nada que mostrar en Google (misma regla en sitemap.js)
+        noindex: !(f.description || '').trim() && !ls.length,
         crumbs: [['Inicio', `${SITE}/`], ['Fincas', `${SITE}/fincas`], [f.name, `${SITE}/finca/${f.slug}`]],
-        jsonld: { '@context': 'https://schema.org', '@type': 'LocalBusiness', name: f.name, description: f.description, url: `${SITE}/finca/${f.slug}`, telephone: f.phone, email: f.email, image: f.cover_url,
+        jsonld: { '@context': 'https://schema.org', '@type': 'LocalBusiness', name: f.name, description: f.description, url: `${SITE}/finca/${f.slug}`, telephone: f.phone, image: f.cover_url,
           address: { '@type': 'PostalAddress', streetAddress: f.address, addressLocality: f.district, addressRegion: f.province, addressCountry: 'PA' },
-          ...(f.lat && { geo: { '@type': 'GeoCoordinates', latitude: f.lat, longitude: f.lng } }),
+          ...(f.lat && f.show_on_map !== false && { geo: { '@type': 'GeoCoordinates', latitude: f.lat, longitude: f.lng } }),
           sameAs: [f.website, f.instagram && `https://instagram.com/${f.instagram}`, f.tiktok && `https://tiktok.com/@${f.tiktok}`].filter(Boolean) },
         body: `<h1>${esc(f.name)}</h1><p>${esc(where)}, Panamá${f.verified ? ' · Finca verificada' : ''}</p><p>${esc(f.description)}</p>
 <h2>Productos</h2><ul>${ls.map((l) => `<li><a href="${SITE}/anuncio/${esc(l.slug)}">${esc(l.title)}</a> — ${money(l.price)} / ${esc(l.unit)}</li>`).join('')}</ul>`,
@@ -183,9 +187,9 @@ ${rows.slice(0, 120).map((r) => `<tr><td>${esc(r.date)}</td><td>${esc(r.market |
       const provs = provName ? [] : [...new Set(ls.map((l) => l.province))].filter((p) => PROV_BY_SLUG[slugify(p)])
       const subs = kids.filter((k) => ls.some((l) => l.category_slug === k.slug))
       html = page({
-        title: `${cat.name} en venta en ${where}`,
+        title: `${saleTitle(cat.name)} en ${where}`,
         description: ls.length
-          ? `${count} anuncios de ${cat.name.toLowerCase()} en ${where}: precios, fotos y contacto directo con productores por WhatsApp.`
+          ? `${count} ${ls.length === 1 ? 'anuncio' : 'anuncios'} de ${cat.name.toLowerCase()} en ${where}: precios, fotos y contacto directo con productores por WhatsApp.`
           : `Anuncios de ${cat.name.toLowerCase()} en ${where}. Publica el tuyo gratis y contacta a los productores por WhatsApp.`,
         image: DEFAULT_IMAGE, url,
         // Sin anuncios la página es delgada: se deja fuera del índice pero se siguen sus enlaces
@@ -194,7 +198,7 @@ ${rows.slice(0, 120).map((r) => `<tr><td>${esc(r.date)}</td><td>${esc(r.market |
         jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${cat.name} en ${where}`, url, inLanguage: 'es-PA', isPartOf: { '@type': 'WebSite', name: BRAND, url: `${SITE}/` },
           ...(ls.length && { mainEntity: { '@type': 'ItemList', numberOfItems: Math.min(ls.length, 50),
             itemListElement: ls.slice(0, 50).map((l, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/anuncio/${l.slug}`, name: l.title })) } }) },
-        body: `<h1>${esc(cat.name)} en venta en ${esc(where)}</h1>
+        body: `<h1>${esc(saleTitle(cat.name))} en ${esc(where)}</h1>
 ${updated ? `<p>Actualizado: ${esc(fmtDate(updated))}.</p>` : ''}
 <ul>${ls.map((l) => `<li><a href="${SITE}/anuncio/${esc(l.slug)}">${esc(l.title)}</a> — ${money(l.price)} / ${esc(l.unit)} · ${esc([l.district, l.province].filter(Boolean).join(', '))}</li>`).join('') || '<li>Aún no hay anuncios. Publica el tuyo gratis.</li>'}</ul>
 ${subs.length ? `<h2>Subcategorías</h2><ul>${subs.map((k) => `<li><a href="${SITE}/c/${esc(k.slug)}">${esc(k.name)}</a></li>`).join('')}</ul>` : ''}

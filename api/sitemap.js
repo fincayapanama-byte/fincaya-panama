@@ -9,8 +9,8 @@ const newest = (a, b) => (!a ? b : !b ? a : a >= b ? a : b)
 export default async function handler(req, res) {
   const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)
   const [listings, farms, cats, prices] = await Promise.all([
-    q('listings?status=eq.aprobado&select=slug,category_slug,province,approved_at,created_at,updated_at&order=created_at.desc&limit=5000'),
-    q('farms?select=slug,updated_at,created_at&limit=5000'),
+    q('listings?status=eq.aprobado&select=slug,farm_id,category_slug,province,approved_at,created_at,updated_at&order=created_at.desc&limit=5000'),
+    q('farms?select=id,slug,description,updated_at,created_at&limit=5000'),
     q('categories?select=slug,parent_slug'),
     q(`prices?approved=eq.true&date=gte.${since}&select=product_slug,date&order=date.desc&limit=20000`),
   ])
@@ -32,6 +32,10 @@ export default async function handler(req, res) {
   }
   const farmsMod = farms.map((f) => day(f.updated_at || f.created_at)).reduce(newest, undefined)
 
+  // Las fincas sin descripción ni anuncios se dejan fuera (misma regla que el noindex de seo.js)
+  const withListings = new Set(listings.map((l) => l.farm_id))
+  const indexable = farms.filter((f) => (f.description || '').trim() || withListings.has(f.id))
+
   const urls = [
     { loc: `${SITE}/`, lastmod: newest(listingsMod, day(prices[0]?.date)) },
     { loc: `${SITE}/precios`, lastmod: day(prices[0]?.date) },
@@ -43,7 +47,7 @@ export default async function handler(req, res) {
     ...Object.entries(catMod).map(([c, d]) => ({ loc: `${SITE}/c/${c}`, lastmod: d })),
     ...Object.entries(comboMod).map(([k, d]) => ({ loc: `${SITE}/c/${k}`, lastmod: d })),
     ...Object.entries(lastBySlug).map(([slug, date]) => ({ loc: `${SITE}/precios/${slug}`, lastmod: day(date) })),
-    ...farms.map((f) => ({ loc: `${SITE}/finca/${f.slug}`, lastmod: day(f.updated_at || f.created_at) })),
+    ...indexable.map((f) => ({ loc: `${SITE}/finca/${f.slug}`, lastmod: day(f.updated_at || f.created_at) })),
     ...listings.map((l) => ({ loc: `${SITE}/anuncio/${l.slug}`, lastmod: day(l.updated_at || l.approved_at || l.created_at) })),
   ]
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) =>
